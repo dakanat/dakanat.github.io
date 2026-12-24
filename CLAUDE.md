@@ -71,6 +71,6 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 ## Testing
 
 - Config: `vitest.config.ts`, setup in `src/__tests__/setup.ts`
-- Tests live alongside source: `src/{components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
+- Tests live alongside source: `src/{app,components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
 - Fixtures: `src/__tests__/helpers/fixtures.ts`
 - Run `pnpm test:run` before pushing
