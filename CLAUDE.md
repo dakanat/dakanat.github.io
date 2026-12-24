@@ -63,14 +63,14 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 | `.gitattributes` | Keeps `*.sh` LF on every checkout (bash fails on CRLF) |
 | `.worktreeinclude` | Gitignored files copied into new worktrees (`.mcp.json`, `.claude`) by Orca and Claude Code |
 | `next.config.ts` | Next.js config (static export, trailing slashes, global 404 page) |
-| `vitest.config.ts` | Vitest config (jsdom, React plugin, `@` alias) |
+| `vitest.config.mts` | Vitest config (jsdom, React plugin, `@` alias) |
 | `.github/workflows/deploy.yml` | CI: `refresh-stats` (monthly/manual: fetch + commit stats.json, the only job with write access) → `build-and-deploy`: lint → test → fetch-stats → build → build:pdf → deploy |
 | `.github/workflows/check.yml` | CI on pull requests: lint → test → script syntax check → build → build:pdf (no deploy). Keep in step with `build-and-deploy` in `deploy.yml` |
 | `.github/dependabot.yml` | Monthly grouped npm / GitHub Actions version updates (7-day cooldown; `@types/node` majors are bumped by hand with `.node-version`). The `minimatch@10` override in `package.json` (`pnpm.overrides`, GHSA-g3hv-75wg-m249) goes once typescript-eslint depends on minimatch ^11 |
 
 ## Testing
 
-- Config: `vitest.config.ts`, setup in `src/__tests__/setup.ts`
+- Config: `vitest.config.mts`, setup in `src/__tests__/setup.ts`
 - Tests live alongside source: `src/{app,components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
 - Fixtures: `src/__tests__/helpers/fixtures.ts`
 - Run `pnpm test:run` before pushing
