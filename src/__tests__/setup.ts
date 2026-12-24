@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin: string = "0px";
+  readonly scrollMargin: string = "0px";
   readonly thresholds: readonly number[] = [0];
   private callback: IntersectionObserverCallback;
 
