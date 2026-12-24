@@ -1,23 +1,24 @@
 {
-  "fetchedAt": "2026-11-01T04:41:50.421Z",
+  "fetchedAt": "2026-12-24T11:37:34.209Z",
   "atcoder": {
     "rating": 1230,
     "color": "cyan",
     "username": "akanat"
   },
   "scholar": {
-    "totalCitations": 827,
-    "hIndex": 2,
+    "totalCitations": 843,
     "papers": [
       {
         "title": "Joint Optimization Framework for Learning with Noisy Labels",
         "year": 2018,
-        "citations": 824
+        "citations": 839,
+        "url": "https://www.semanticscholar.org/paper/c4c4bc0367ec099f1e00a7700332cd0bf393aa55"
       },
       {
         "title": "A Novel Perspective for Positive-Unlabeled Learning via Noisy Labels",
         "year": 2021,
-        "citations": 4
+        "citations": 4,
+        "url": "https://www.semanticscholar.org/paper/f46e053355f6cacaf14bd72caddaaeb2a91dc66a"
       }
     ]
   }

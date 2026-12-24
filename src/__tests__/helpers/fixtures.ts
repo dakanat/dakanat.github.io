@@ -8,6 +8,7 @@ import type {
   FundingEntry,
   SkillEntry,
 } from "@/data/cv";
+import type { ScholarPaper, Stats } from "@/data/stats";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
@@ -56,6 +57,27 @@ export function makePublication(
     venue: "ICML",
     year: 2023,
     links: [{ label: "PDF", url: "https://example.com/paper.pdf" }],
+    ...overrides,
+  };
+}
+
+export function makeScholarPaper(
+  overrides: Partial<ScholarPaper> = {},
+): ScholarPaper {
+  return {
+    title: "A Great Paper",
+    year: 2023,
+    citations: 12,
+    url: "https://www.semanticscholar.org/paper/great",
+    ...overrides,
+  };
+}
+
+export function makeStats(overrides: Partial<Stats> = {}): Stats {
+  return {
+    fetchedAt: "2024-05-06T07:08:09.000Z",
+    atcoder: { rating: 1234, color: "cyan", username: "test" },
+    scholar: { totalCitations: 15, papers: [makeScholarPaper()] },
     ...overrides,
   };
 }
@@ -114,6 +136,7 @@ export function makeDictionary(
     },
     publications: {
       international: "International",
+      preprints: "Preprints",
       domestic: "Domestic",
       citations: "{n} citations",
     },

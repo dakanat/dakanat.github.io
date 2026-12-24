@@ -1,21 +1,17 @@
-import stats from "./stats.json";
+import { stats, type ScholarPaper } from "./stats";
 
-export const SEMANTIC_SCHOLAR_AUTHOR_URL = "https://www.semanticscholar.org/author/2057512884";
 export const SEMANTIC_SCHOLAR_URL = "https://www.semanticscholar.org/";
 
-type Scholar = { totalCitations: number; papers: { title: string; citations: number }[] } | null;
-
-const scholar = () => stats.scholar as Scholar;
 const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Total citations from Semantic Scholar (stats.json). */
 export function totalCitations(): number | undefined {
-  return scholar()?.totalCitations;
+  return stats.scholar?.totalCitations;
 }
 
-/** Citation count of one paper from Semantic Scholar, matched by title. */
-export function citationsFor(title: string): number | undefined {
-  return scholar()?.papers.find((p) => normalize(p.title) === normalize(title))?.citations;
+/** Citation count and page of one paper on Semantic Scholar, matched by title. */
+export function scholarPaper(title: string): ScholarPaper | undefined {
+  return stats.scholar?.papers.find((p) => normalize(p.title) === normalize(title));
 }
 
 /** When stats.json was fetched, as YYYY-MM-DD. */

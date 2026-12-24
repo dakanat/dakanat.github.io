@@ -1,12 +1,13 @@
 interface SectionProps {
+  id?: string;
   title: string;
   children: React.ReactNode;
 }
 
 /** A titled block whose top rule doubles as a one-way platform for the walker (data-ground). */
-export default function Section({ title, children }: SectionProps) {
+export default function Section({ id, title, children }: SectionProps) {
   return (
-    <section data-ground className="border-t border-rule pt-5 print:pt-2.5">
+    <section id={id} data-ground className="border-t border-rule pt-5 print:pt-2.5">
       <h2 className="mb-5 text-[14px] tracking-[0.08em] text-muted print:mb-2 print:text-[9pt]">{title}</h2>
       <div className="flex flex-col gap-6 print:gap-2.5">{children}</div>
     </section>

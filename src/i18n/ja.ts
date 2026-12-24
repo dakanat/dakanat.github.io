@@ -12,6 +12,7 @@ const ja: Dictionary = {
   },
   publications: {
     international: "国際会議",
+    preprints: "プレプリント",
     domestic: "国内会議",
     citations: "被引用 {n}",
   },

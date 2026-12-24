@@ -10,6 +10,7 @@ export type Dictionary = {
   };
   publications: {
     international: string;
+    preprints: string;
     domestic: string;
     /** "{n}" is replaced with the citation count */
     citations: string;

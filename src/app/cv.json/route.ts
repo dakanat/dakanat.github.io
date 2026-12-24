@@ -1,5 +1,5 @@
 import { getCvData } from "@/data/cv";
-import stats from "@/data/stats.json";
+import { stats } from "@/data/stats";
 
 export const dynamic = "force-static";
 

@@ -1,6 +1,6 @@
 import type { Profile } from "@/data/cv";
-import stats from "@/data/stats.json";
-import { SEMANTIC_SCHOLAR_AUTHOR_URL, totalCitations } from "@/data/scholar";
+import { stats } from "@/data/stats";
+import { totalCitations } from "@/data/scholar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -25,7 +25,7 @@ export default function Header({
   locale: string;
   profile: Profile;
 }) {
-  const atcoder = stats.atcoder as { rating: number; color: string } | null;
+  const { atcoder } = stats;
   const citations = totalCitations();
   return (
     <header className="flex flex-col gap-3">
@@ -81,9 +81,8 @@ export default function Header({
         ))}
         {citations !== undefined && (
           <li>
-            <a href={SEMANTIC_SCHOLAR_AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-              Semantic Scholar
-            </a>
+            {/* not the author page there, which mixes in a namesake's papers. */}
+            <a href="#publications">Semantic Scholar</a>
             <span className="ml-1.5 font-mono font-medium text-strong">
               {t.publications.citations.replace("{n}", String(citations))}
             </span>
