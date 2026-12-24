@@ -38,7 +38,7 @@ describe("WorkExperience", () => {
 
 describe("WorkExperience current role", () => {
   it("highlights the period of an ongoing role", () => {
-    const entry = makeWorkEntry({ period: "Apr. 2026 – Present" });
+    const entry = makeWorkEntry({ period: "Apr. 2026 – Present", current: true });
     render(<WorkExperience t={t} workExperience={[entry, makeWorkEntry({ period: "2020 – 2021" })]} />);
     expect(screen.getByText("Apr. 2026 – Present")).toHaveClass("font-semibold");
     expect(screen.getByText("2020 – 2021")).not.toHaveClass("font-semibold");

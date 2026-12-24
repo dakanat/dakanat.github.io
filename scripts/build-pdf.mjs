@@ -6,10 +6,10 @@ import { existsSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
 import { extname, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
+import { locales } from "../src/i18n/locales.ts"; // Node strips the types
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, "..", "out");
-const LOCALES = ["ja", "en"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain" };
 
 function findChrome() {
@@ -77,7 +77,7 @@ setTimeout(() => {
 }, DEADLINE_MS).unref();
 
 try {
-  for (const locale of LOCALES) {
+  for (const locale of locales) {
     const page = await browser.newPage();
     const file = join(OUT, `cv-${locale}.pdf`);
     // write next to the target and rename, so an interrupted run leaves no partial PDF

@@ -125,6 +125,7 @@ export function makeDictionary(
   overrides: Partial<Dictionary> = {},
 ): Dictionary {
   return {
+    meta: { description: "Test CV" },
     sections: {
       education: "Education",
       workExperience: "Work Experience",
@@ -147,7 +148,7 @@ export function makeDictionary(
       researchInterests: "Research Interests",
     },
     skills: {
-      languages: "Languages",
+      language: "Languages",
       knowledge: "Knowledge",
       infra: "Infrastructure",
     },

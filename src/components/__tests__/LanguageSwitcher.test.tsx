@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/en/some/page",
-}));
-
 vi.mock("next/link", () => ({
   default: ({
     href,
@@ -36,9 +32,9 @@ describe("LanguageSwitcher", () => {
     expect(ja.tagName).toBe("A");
   });
 
-  it("replaces locale segment in the URL", () => {
+  it("links to the page in the other language", () => {
     render(<LanguageSwitcher locale="en" />);
     const ja = screen.getByText("JA");
-    expect(ja).toHaveAttribute("href", "/ja/some/page");
+    expect(ja).toHaveAttribute("href", "/ja/");
   });
 });

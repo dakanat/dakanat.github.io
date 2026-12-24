@@ -52,6 +52,7 @@ const data: CvData = {
     {
       role: "AI Engineer (Contract)",
       period: "Apr. 2026 – Present",
+      current: true,
       organization: "Sapeet Co., Ltd.",
       responsibilities: [
         "Developing a multimodal search system that spans video, audio, images, and text",

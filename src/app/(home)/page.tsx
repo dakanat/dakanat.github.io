@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { pickLocale } from "@/i18n/dictionaries";
+import { pickLocale } from "@/i18n/locales";
+import { localePath } from "@/lib/site";
 
 /**
  * The site is a static export, so the language choice happens in the browser: Japanese
@@ -11,14 +12,14 @@ import { pickLocale } from "@/i18n/dictionaries";
 export default function RootPage() {
   useEffect(() => {
     const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-    window.location.replace(`/${pickLocale(langs)}/`);
+    window.location.replace(localePath(pickLocale(langs)));
   }, []);
 
   return (
     <main className="flex min-h-screen items-center justify-center gap-4 font-mono text-sm">
-      <Link href="/en/">English</Link>
+      <Link href={localePath("en")}>English</Link>
       <span className="text-rule">/</span>
-      <Link href="/ja/">日本語</Link>
+      <Link href={localePath("ja")} lang="ja">日本語</Link>
     </main>
   );
 }

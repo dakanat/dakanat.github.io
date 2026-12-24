@@ -8,10 +8,6 @@ vi.mock("@/data/stats", async () => {
   return { stats: makeStats() };
 });
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/en",
-}));
-
 vi.mock("next/link", () => ({
   default: ({
     href,

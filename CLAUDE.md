@@ -21,13 +21,14 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 - **Language:** TypeScript (strict mode)
 - **Testing:** Vitest + React Testing Library (jsdom)
 - **Package manager:** pnpm (version pinned by `packageManager` in package.json; whichever pnpm runs switches to it)
-- **Node version:** 26 LTS (`.node-version`, read by mise, the workflows and `setup.sh`)
+- **Node version:** 26 LTS (`.node-version`, read by mise, the workflows and `setup.sh`); `engines` in package.json allows only versions that can import `.ts` directly (`build:pdf` does) and that vitest and jsdom support
 - **CI/CD:** GitHub Actions → GitHub Pages
 
 ## i18n
 
-- Locales: `ja` (default), `en`
+- Locales: `ja` (default), `en`, listed once in `src/i18n/locales.ts` (`Locale` type; route params are narrowed with `isLocale`)
 - Routing: `/[locale]/` dynamic segment (`src/app/[locale]/`)
+- There is no `src/app/layout.tsx`: `[locale]/layout.tsx` and `(home)/layout.tsx` are separate root layouts, so `<html lang>` is right in the static HTML. `/ja/` ↔ `/en/` share one, which keeps the switch a client-side navigation (the star progress relies on it); keep it that way
 - UI translations: `src/i18n/{ja,en}.ts` loaded via `getDictionary(locale)`
 - CV data per locale: `src/data/cv.{ja,en}.ts`
 - Root `/` sends Japanese-language browsers to `/ja/` and everyone else to `/en/` (client-side, `pickLocale`)
@@ -37,16 +38,21 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 | Path | Description |
 |------|-------------|
 | `src/app/[locale]/page.tsx` | Main CV page (server component) |
-| `src/app/[locale]/layout.tsx` | Locale layout (sets `<html lang>`) |
-| `src/app/layout.tsx` | Root layout (IBM Plex Sans JP / Mono, dark) |
-| `src/app/page.tsx` | Root: picks `/ja/` or `/en/` from the browser language |
+| `src/app/[locale]/layout.tsx` | Root layout of the CV pages (`<html lang>`, per-language metadata) |
+| `src/app/(home)/{layout,page}.tsx` | `/`: picks `/ja/` or `/en/` from the browser language |
+| `src/app/global-not-found.tsx` | `404.html` (needs `experimental.globalNotFound` in `next.config.ts`) |
+| `src/app/{sitemap,robots}.ts` | `/sitemap.xml` and `/robots.txt` |
+| `src/components/RootDocument.tsx` | `<html>`/`<body>` shared by the root layouts and the 404 page (IBM Plex Sans JP 400/600, Mono 400/500/600, no italics; dark) |
 | `src/components/` | Section components (Header, Education, etc.), timeline `Section`/`Row` |
 | `src/components/Playground.tsx` | Stick-figure layer (canvases, star counter, tap-to-go) |
 | `src/lib/walker/` | Walker engine: `world` (collision map), `dom` (rasterizes rendered glyphs), `nav` (surfaces + pathfinding), `props` (ladders/pipes/blocks/stars), `walker` (behaviour), `render`, `engine` |
+| `src/lib/site.ts` | Site URL and page paths |
+| `src/lib/metadata.ts` | Page metadata: title, description, canonical, hreflang, Open Graph |
 | `src/lib/cvText.ts` | CV → llms.txt text |
 | `src/app/{llms.txt,cv.json}/route.ts` | Static `/llms.txt` and `/cv.json` for AI agents |
 | `src/data/cv.ts` | CV types & locale-based loader |
 | `src/data/cv.{ja,en}.ts` | CV content per locale |
+| `src/i18n/locales.ts` | Locale list, `Locale` type, `pickLocale` (also imported by `build-pdf.mjs`, so no imports or non-erasable syntax) |
 | `src/i18n/dictionaries.ts` | Dictionary type & async loader |
 | `src/i18n/{ja,en}.ts` | UI translations per locale |
 | `src/data/stats.json` | AtCoder/Scholar stats (committed, updated via `pnpm fetch-stats`) |
@@ -56,7 +62,7 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 | `orca.yaml` | Orca worktree setup hook: runs `scripts/setup.sh` through a git alias, so it uses bash on macOS/Linux/WSL and Git Bash on native Windows (where Orca runs the line with cmd.exe) |
 | `.gitattributes` | Keeps `*.sh` LF on every checkout (bash fails on CRLF) |
 | `.worktreeinclude` | Gitignored files copied into new worktrees (`.mcp.json`, `.claude`) by Orca and Claude Code |
-| `next.config.ts` | Next.js config (static export, trailing slashes) |
+| `next.config.ts` | Next.js config (static export, trailing slashes, global 404 page) |
 | `vitest.config.ts` | Vitest config (jsdom, React plugin, `@` alias) |
 | `.github/workflows/deploy.yml` | CI: `refresh-stats` (monthly/manual: fetch + commit stats.json, the only job with write access) → `build-and-deploy`: lint → test → fetch-stats → build → build:pdf → deploy |
 | `.github/workflows/check.yml` | CI on pull requests: lint → test → script syntax check → build → build:pdf (no deploy). Keep in step with `build-and-deploy` in `deploy.yml` |
@@ -65,6 +71,6 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 ## Testing
 
 - Config: `vitest.config.ts`, setup in `src/__tests__/setup.ts`
-- Tests live alongside source: `src/{components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
+- Tests live alongside source: `src/{app,components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
 - Fixtures: `src/__tests__/helpers/fixtures.ts`
 - Run `pnpm test:run` before pushing
