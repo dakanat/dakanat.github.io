@@ -19,7 +19,7 @@ export default function RootPage() {
     <main className="flex min-h-screen items-center justify-center gap-4 font-mono text-sm">
       <Link href={localePath("en")}>English</Link>
       <span className="text-rule">/</span>
-      <Link href={localePath("ja")}>日本語</Link>
+      <Link href={localePath("ja")} lang="ja">日本語</Link>
     </main>
   );
 }
