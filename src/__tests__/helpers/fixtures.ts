@@ -136,6 +136,7 @@ export function makeDictionary(
     },
     publications: {
       international: "International",
+      preprints: "Preprints",
       domestic: "Domestic",
       citations: "{n} citations",
     },

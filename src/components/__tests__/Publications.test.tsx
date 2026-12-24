@@ -118,6 +118,22 @@ describe("Publications component", () => {
     expect(screen.getByText(/NeurIPS, 2024\./)).toBeInTheDocument();
   });
 
+  it("lists preprints under their own heading, shown only when there are any", () => {
+    const paper = makePublication({ title: "Conference paper" });
+    const preprint = makePublication({ title: "Preprint paper", preprint: true });
+    const { rerender } = render(<Publications t={t} publications={[preprint, paper]} domesticConferences="" />);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "Publications",
+      "International",
+      "Conference paper",
+      "Preprints",
+      "Preprint paper",
+      "Domestic",
+    ]);
+    rerender(<Publications t={t} publications={[paper]} domesticConferences="" />);
+    expect(screen.queryByText("Preprints")).not.toBeInTheDocument();
+  });
+
   it("renders links with correct attributes", () => {
     const pub = makePublication({
       links: [{ label: "PDF", url: "https://example.com/paper.pdf" }],
