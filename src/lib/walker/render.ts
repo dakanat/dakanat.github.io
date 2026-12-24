@@ -1,24 +1,9 @@
 import { fireflyAt, type Bench, type Bird, type Campfire, type Cat, type Chest, type Firefly, type Tuft } from "./decor";
-import type { Prop, Star } from "./props";
+import { HUE, PX, paint, sprite, type RGB } from "./ink";
+import type { Star } from "./props";
+import { stamp } from "./terrain";
 import { edgeSide, type Walker } from "./walker";
 import { FH, type World } from "./world";
-
-/** Objects are drawn in one grey at different strengths, never in colour... */
-const ink = (a: number) => `rgba(170, 177, 188, ${a})`;
-
-type RGB = [number, number, number];
-/** ...until the chest is opened: then colour spreads out from it (0 = grey, 1 = full colour). */
-let colorAt: (x: number, y: number) => number = () => 0;
-export function setColorField(fn: (x: number, y: number) => number) {
-  colorAt = fn;
-}
-/** The grey `ink(a)` blended towards `rgb` by how far the colour wave has reached (x, y). */
-function paint(a: number, rgb: RGB, x: number, y: number, vivid = Math.min(0.9, a * 3 + 0.35)): string {
-  const c = colorAt(x, y);
-  if (c <= 0) return ink(a);
-  const m = (g: number, v: number) => Math.round(g + (v - g) * c);
-  return `rgba(${m(170, rgb[0])}, ${m(177, rgb[1])}, ${m(188, rgb[2])}, ${a + (vivid - a) * c})`;
-}
 
 /**
  * The moment the chest opens: three bright rings ripple out from it, and behind them the
@@ -79,21 +64,6 @@ export function drawConfetti(g: CanvasRenderingContext2D, bits: Confetti[], sinc
     g.fillRect(Math.round(x / PX) * PX, Math.round(y / PX) * PX, PX * 1.5, PX * 1.5);
   }
 }
-const HUE: Record<string, RGB> = {
-  block: [205, 140, 85],
-  pipe: [110, 185, 120],
-  ladder: [195, 155, 105],
-  spring: [225, 105, 105],
-  grass: [115, 190, 105],
-  bark: [160, 110, 70],
-  flame: [245, 140, 60],
-  flameCore: [250, 205, 90],
-  cat: [215, 170, 120],
-  eye: [240, 215, 110],
-  heart: [240, 120, 145],
-  bird: [120, 170, 235],
-  firefly: [210, 245, 120],
-};
 const FLOWERS: RGB[] = [[240, 140, 170], [245, 220, 120], [235, 235, 245], [175, 160, 240]];
 
 const C = {
@@ -105,74 +75,20 @@ const C = {
   bubbleText: "#14171c",
 };
 
-/** Props are drawn on the canvas behind the text. Only the visible ones are drawn. */
-export function drawProps(g: CanvasRenderingContext2D, props: Prop[], top: number, bottom: number) {
-  g.lineWidth = 1;
-  for (const p of props) {
-    if (p.y > bottom || p.y + p.h < top) continue;
-    g.strokeStyle = paint(0.1, HUE[p.type], p.x, p.y, 0.85);
-    g.fillStyle = paint(0.02, HUE[p.type], p.x, p.y, p.type === "block" || p.type === "pipe" ? 0.35 : 0.1);
-    const oy = p.bump ? -Math.sin(p.bump * Math.PI) * 5 : 0;
-    if (p.type === "block") {
-      g.fillRect(p.x, p.y + oy, p.w, p.h);
-      g.strokeRect(p.x + 0.5, p.y + 0.5 + oy, p.w - 1, p.h - 1);
-      g.strokeRect(p.x + 4.5, p.y + 4.5 + oy, p.w - 9, p.h - 9);
-    } else if (p.type === "pipe") {
-      g.fillRect(p.x + 3, p.y + 8, p.w - 6, p.h - 8);
-      g.strokeRect(p.x + 3.5, p.y + 8.5, p.w - 7, p.h - 9);
-      g.fillRect(p.x, p.y, p.w, 8);
-      g.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, 8);
-      g.beginPath();
-      g.moveTo(p.x + 9.5, p.y + 11);
-      g.lineTo(p.x + 9.5, p.y + p.h - 3);
-      g.stroke();
-    } else if (p.type === "spring") {
-      sprite(g, p.bump > 0.2 ? SPRING_SQUASHED : SPRING, p.x + p.w / 2, p.y + p.h, { "#": paint(0.32, [200, 200, 210], p.x, p.y), o: paint(0.2, HUE.spring, p.x, p.y) });
-    } else {
-      g.beginPath();
-      g.moveTo(p.x + 0.5, p.y);
-      g.lineTo(p.x + 0.5, p.y + p.h);
-      g.moveTo(p.x + p.w - 0.5, p.y);
-      g.lineTo(p.x + p.w - 0.5, p.y + p.h);
-      for (let y = p.y + 7; y < p.y + p.h - 2; y += 9) {
-        g.moveTo(p.x, y + 0.5);
-        g.lineTo(p.x + p.w, y + 0.5);
-      }
-      g.stroke();
-    }
-  }
-}
-
-const PX = 2; // size of one "pixel" in the pixel-art sprites
-// a coil between a top plate and a base, plus a squashed frame for the bounce
-const SPRING = ["#######", ".o...o.", "..#.#..", ".o...o.", "..#.#..", "#######"];
-const SPRING_SQUASHED = ["#######", ".o#o#o.", "#######"];
-
-/** Draws a pixel sprite whose bottom-centre sits at (x, y). Each character maps to a colour; "." is empty. */
-function sprite(g: CanvasRenderingContext2D, rows: string[], x: number, y: number, colors: Record<string, string>, flip = false) {
-  const w = rows[0].length;
-  const ox = Math.round(x / PX) * PX - Math.floor(w / 2) * PX;
-  const oy = Math.round(y / PX) * PX - rows.length * PX;
-  rows.forEach((row, r) => {
-    for (let c = 0; c < w; c++) {
-      const ch = row[flip ? w - 1 - c : c];
-      if (ch === ".") continue;
-      g.fillStyle = colors[ch];
-      g.fillRect(ox + c * PX, oy + r * PX, PX, PX);
-    }
-  });
-}
-
 // facing right; the tail is drawn separately so it can sway
 const CAT = [".....#.#", ".....#e#", "..######", ".#######", ".#.#..#."];
 const CAT_STEP = [".....#.#", ".....#e#", "..######", ".#######", "..#.#.#."];
+const onPx = (v: number) => Math.round(v / PX) * PX;
 const HEART = [".#.#.", "#####", ".###.", "..#.."];
 
 export function drawCats(g: CanvasRenderingContext2D, cats: Cat[], t: number, top: number, bottom: number) {
   for (const c of cats) {
     if (c.y < top - 30 || c.y > bottom + 30) continue;
     const flip = c.face < 0;
-    sprite(g, c.walking && Math.floor(c.step) % 2 ? CAT_STEP : CAT, c.x, c.y, { "#": paint(0.3, HUE.cat, c.x, c.y), e: paint(0.6, HUE.eye, c.x, c.y) }, flip);
+    const step = c.walking && Math.floor(c.step) % 2 > 0;
+    stamp(g, `cat:${step}:${flip}`, onPx(c.x) - 8, onPx(c.y) - 10, 16, 10, (k, pen) =>
+      sprite(k, step ? CAT_STEP : CAT, 8, 10, { "#": pen(0.3, HUE.cat, 0.9), e: pen(0.6, HUE.eye, 0.9) }, flip),
+    );
     // tail: three pixels curling up behind the cat, swaying
     const back = c.x - c.face * 7;
     const sway = Math.round(Math.sin(t * 2.2 + c.x) * 1.4);
@@ -190,30 +106,43 @@ export function drawCats(g: CanvasRenderingContext2D, cats: Cat[], t: number, to
 }
 
 export function drawGrass(g: CanvasRenderingContext2D, tufts: Tuft[], t: number, top: number, bottom: number) {
+  // there are hundreds of blades on a wide screen: one colour at a time, and straight stretches in one go
+  const tips: { x: number; y: number; tf: Tuft; flower: number }[] = [];
+  let last = "";
+  const fill = (colour: string) => {
+    if (colour !== last) g.fillStyle = last = colour;
+  };
   for (const tf of tufts) {
     if (tf.y < top - 20 || tf.y > bottom + 20) continue;
+    fill(paint(0.18, HUE.grass, tf.x, tf.y));
     const sway = Math.sin(t * 1.4 + tf.x * 0.07) * 0.7 + tf.bend * 2;
-    const baseX = Math.round(tf.x / PX) * PX;
-    const baseY = Math.round(tf.y / PX) * PX;
+    const baseX = onPx(tf.x);
+    const baseY = onPx(tf.y);
     tf.blades.forEach((b, i) => {
-      let tipX = 0;
-      for (let k = 0; k < b.h; k++) {
-        const off = Math.round((sway * (k + 1)) / b.h);
-        tipX = baseX + (i * 2 - 1) * PX + off * PX;
-        g.fillStyle = paint(k === b.h - 1 ? 0.26 : 0.18, HUE.grass, tf.x, tf.y);
-        g.fillRect(tipX, baseY - (k + 1) * PX, PX, PX);
+      const at = (k: number) => baseX + (i * 2 - 1 + Math.round((sway * (k + 1)) / b.h)) * PX;
+      for (let k = 0; k < b.h - 1; ) {
+        let n = 1;
+        while (k + n < b.h - 1 && at(k + n) === at(k)) n++;
+        g.fillRect(at(k), baseY - (k + n) * PX, PX, n * PX);
+        k += n;
       }
-      if (b.flower) {
-        const fy = baseY - (b.h + 1) * PX;
-        g.fillStyle = paint(0.34, FLOWERS[(i + Math.round(tf.x)) % FLOWERS.length], tf.x, tf.y);
-        g.fillRect(tipX - PX, fy, PX, PX);
-        g.fillRect(tipX + PX, fy, PX, PX);
-        g.fillRect(tipX, fy - PX, PX, PX);
-        g.fillRect(tipX, fy + PX, PX, PX);
-        g.fillStyle = paint(0.5, HUE.eye, tf.x, tf.y);
-        g.fillRect(tipX, fy, PX, PX);
-      }
+      tips.push({ x: at(b.h - 1), y: baseY - b.h * PX, tf, flower: b.flower ? (i + Math.round(tf.x)) % FLOWERS.length : -1 });
     });
+  }
+  for (const { x, y, tf } of tips) {
+    fill(paint(0.26, HUE.grass, tf.x, tf.y));
+    g.fillRect(x, y, PX, PX);
+  }
+  for (const { x, y, tf, flower } of tips) {
+    if (flower < 0) continue;
+    const fy = y - PX;
+    fill(paint(0.34, FLOWERS[flower], tf.x, tf.y));
+    g.fillRect(x - PX, fy, PX, PX);
+    g.fillRect(x + PX, fy, PX, PX);
+    g.fillRect(x, fy - PX, PX, PX);
+    g.fillRect(x, fy + PX, PX, PX);
+    fill(paint(0.5, HUE.eye, tf.x, tf.y));
+    g.fillRect(x, fy, PX, PX);
   }
 }
 
@@ -240,9 +169,11 @@ const FLAMES = [
 export function drawCampfires(g: CanvasRenderingContext2D, fires: Campfire[], t: number, top: number, bottom: number) {
   for (const f of fires) {
     if (f.y < top - 40 || f.y > bottom + 40) continue;
-    sprite(g, LOGS, f.x, f.y, { "#": paint(0.28, HUE.bark, f.x, f.y) });
-    const frame = FLAMES[Math.floor(t * 8 + f.seed) % FLAMES.length];
-    sprite(g, frame, f.x, f.y - 3 * PX, { o: paint(0.22, HUE.flame, f.x, f.y), y: paint(0.36, HUE.flameCore, f.x, f.y), w: paint(0.55, [255, 240, 200], f.x, f.y) });
+    const frame = Math.floor(t * 8 + f.seed) % FLAMES.length;
+    stamp(g, `fire:${frame}`, onPx(f.x) - 8, onPx(f.y) - 16, 16, 16, (k, pen) => {
+      sprite(k, LOGS, 8, 16, { "#": pen(0.28, HUE.bark, 0.9) });
+      sprite(k, FLAMES[frame], 8, 16 - 3 * PX, { o: pen(0.22, HUE.flame, 0.9), y: pen(0.36, HUE.flameCore, 0.9), w: pen(0.55, [255, 240, 200], 0.9) });
+    });
     // sparks: each one rises and fades on its own cycle
     for (let k = 0; k < 4; k++) {
       const cycle = (t * 0.7 + k * 0.27 + f.seed) % 1;
@@ -264,7 +195,7 @@ const CHEST_OPEN = [".########.", "#........#", "..........", "##########", "#..
 export function drawBenches(g: CanvasRenderingContext2D, benches: Bench[], top: number, bottom: number) {
   for (const b of benches) {
     if (b.y < top - 20 || b.y > bottom + 20) continue;
-    sprite(g, BENCH, b.x, b.y, { "#": paint(0.24, HUE.ladder, b.x, b.y) });
+    stamp(g, "bench", b.x - 12, b.y - 14, 24, 14, (c, pen) => sprite(c, BENCH, 12, 14, { "#": pen(0.24, HUE.ladder, 0.9) }));
   }
 }
 

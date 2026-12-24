@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { WalkerEngine } from "@/lib/walker/engine";
-import { roundTrip } from "@/lib/walker/nav";
+import { roundTripSteps } from "@/lib/walker/nav";
 import { HARD, createWorld, fillRect } from "@/lib/walker/world";
 
 // jsdom lays nothing out, so stand in for the rendered page: a floor and nothing else
@@ -16,15 +16,15 @@ describe("WalkerEngine.destroy", () => {
     rasterize.mockReset().mockImplementation(() => {
       const world = createWorld(400, 400);
       fillRect(world, 0, 392, 400, 8, HARD);
-      return { world, rules: [], floorY: 392, chars: [] };
+      return { world, rules: [], floorY: 392, chars: [], markers: [] };
     });
     idle = [];
-    vi.mocked(roundTrip).mockClear();
+    vi.mocked(roundTripSteps).mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     vi.stubGlobal("requestIdleCallback", (cb: () => void) => idle.push(cb));
     const ready = new Promise<void>((resolve) => (fontsReady = resolve));
-    Object.defineProperty(document, "fonts", { value: { ready }, configurable: true });
+    Object.defineProperty(document, "fonts", { value: { ready, status: "loading" }, configurable: true });
   });
 
   afterEach(() => {
@@ -35,12 +35,44 @@ describe("WalkerEngine.destroy", () => {
   const create = (onStars: () => void) =>
     new WalkerEngine(document.createElement("div"), document.createElement("canvas"), document.createElement("canvas"), { onStars });
 
-  it("rebuilds once the fonts are loaded", async () => {
+  it("waits for the fonts and builds the page once", async () => {
     const onStars = vi.fn();
     const engine = create(onStars);
+    expect(rasterize).not.toHaveBeenCalled();
     fontsReady();
-    await vi.waitFor(() => expect(onStars).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(onStars).toHaveBeenCalledTimes(1));
+    expect(rasterize).toHaveBeenCalledTimes(1);
     engine.destroy();
+  });
+
+  it("does not wait for slow fonts forever, and builds again when they arrive", async () => {
+    vi.useFakeTimers();
+    const engine = create(vi.fn());
+    vi.advanceTimersByTime(1000);
+    expect(rasterize).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    fontsReady();
+    await vi.waitFor(() => expect(rasterize).toHaveBeenCalledTimes(2));
+    engine.destroy();
+  });
+
+  it("builds again when building the page is what makes a font load", async () => {
+    Object.assign(document.fonts, { status: "loaded" });
+    const engine = create(vi.fn());
+    expect(rasterize).toHaveBeenCalledTimes(1);
+    fontsReady();
+    await document.fonts.ready;
+    expect(rasterize).toHaveBeenCalledTimes(1); // no font was missing
+    engine.destroy();
+
+    const build = rasterize.getMockImplementation()!;
+    rasterize.mockClear().mockImplementationOnce(() => {
+      Object.assign(document.fonts, { status: "loading" });
+      return build();
+    });
+    const late = create(vi.fn());
+    await vi.waitFor(() => expect(rasterize).toHaveBeenCalledTimes(2));
+    late.destroy();
   });
 
   it("does not rebuild or report stars when the fonts load after it is destroyed", async () => {
@@ -55,12 +87,15 @@ describe("WalkerEngine.destroy", () => {
     expect(onStars).not.toHaveBeenCalled();
   });
 
-  it("skips the pending star check after it is destroyed", () => {
-    const engine = create(vi.fn());
+  it("checks the stars when idle, but not after it is destroyed", () => {
+    Reflect.deleteProperty(document, "fonts"); // nothing to wait for
+    const kept = create(vi.fn());
+    const gone = create(vi.fn());
+    gone.destroy();
+    idle[1]();
+    expect(roundTripSteps).not.toHaveBeenCalled();
     idle[0]();
-    expect(roundTrip).toHaveBeenCalledTimes(1);
-    engine.destroy();
-    idle[0]();
-    expect(roundTrip).toHaveBeenCalledTimes(1);
+    expect(roundTripSteps).toHaveBeenCalledTimes(1);
+    kept.destroy();
   });
 });

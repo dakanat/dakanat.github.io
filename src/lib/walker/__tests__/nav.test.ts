@@ -86,6 +86,17 @@ describe("navigation", () => {
     expect(path.steps[0].type).toBe("spring");
   });
 
+  it("still sees a platform further off when the text nearby has plenty of places to jump to", () => {
+    const w = createWorld(400, 600);
+    fillRect(w, 0, 580, 400, 20, HARD);
+    for (let i = 0; i < 40; i++) fillRect(w, 100 + (i % 10) * 16, 400 + Math.floor(i / 10) * 40, 6, 4, TEXT); // separate glyphs
+    fillRect(w, 330, 340, 60, 2, 2);
+    const nav = buildNav(w, []);
+    const start = nearestOnSeg(nav, segAt(w, nav, 200, 580), 200)!;
+    start.launch = true;
+    expect(jumpsFrom(w, nav, start).some((l) => l.to.y === 340)).toBe(true);
+  });
+
   it("drops down through a rule to the surface right below", () => {
     const w = createWorld(400, 600);
     fillRect(w, 0, 580, 400, 20, HARD);

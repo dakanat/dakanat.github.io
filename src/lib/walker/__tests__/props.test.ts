@@ -7,34 +7,26 @@ function page() {
   const w = createWorld(600, 3000);
   const rules = [200, 900, 1600, 2300].map((y) => ({ x1: 0, x2: 600, y }));
   for (const r of rules) fillRect(w, r.x1, r.y, r.x2 - r.x1, 2, ONEWAY);
-  // text fills the left half of each section
-  for (const r of rules) fillRect(w, 0, r.y + 20, 300, 400, TEXT);
+  // a heading, some room, then text filling the left half of each section
+  for (const r of rules) {
+    fillRect(w, 0, r.y + 20, 110, 14, TEXT);
+    fillRect(w, 0, r.y + 120, 300, 300, TEXT);
+  }
   const floorY = 2990;
   fillRect(w, 0, floorY, 600, 10, HARD);
   return { w, rules, floorY };
 }
 
 describe("placeProps", () => {
-  it("scatters short ladders that join two standable spots, mostly through empty space", () => {
+  it("hangs ladders between surfaces, never from or onto text", () => {
     const { w, rules, floorY } = page();
-    // short text lines on the right half, 80px apart, give ladders something to connect
-    for (let y = 240; y < 2900; y += 80) fillRect(w, 340, y, 200, 4, TEXT);
-    const before = w.mask.slice();
-    const { props, specials } = placeProps(w, rules, floorY, seeded(1));
+    const { props, specials, pieces } = placeProps(w, rules, floorY, seeded(1));
     const ladders = props.filter((p) => p.type === "ladder");
-    expect(ladders.length).toBeGreaterThan(3);
+    expect(ladders.length).toBeGreaterThan(1);
+    const ground = [...rules.map((r) => r.y), floorY, ...pieces.flatMap((p) => p.piece.tops.map((t) => p.y + t.y))];
     for (const l of ladders) {
-      expect(l.h).toBeGreaterThanOrEqual(40);
-      expect(l.h).toBeLessThanOrEqual(200);
-      let text = 0;
-      let total = 0;
-      for (let y = l.y + 2; y < l.y + l.h - 2; y += 2) {
-        for (let x = l.x; x < l.x + l.w; x += 2) {
-          if (before[Math.floor(y / 2) * w.MW + Math.floor(x / 2)] === TEXT) text++;
-          total++;
-        }
-      }
-      expect(text / total).toBeLessThanOrEqual(0.04);
+      expect(ground).toContain(l.y);
+      expect(ground).toContain(l.y + l.h);
     }
     expect(specials.filter((s) => s.kind === "ladder")).toHaveLength(ladders.length);
   });
@@ -49,44 +41,22 @@ describe("placeProps", () => {
     expect(cell(w, pipes[0].x + 10, pipes[0].y + 10)).toBe(HARD);
   });
 
-  it("builds blocks as structures of touching blocks, never on top of text", () => {
-    const { w, rules, floorY } = page();
-    const before = w.mask.slice();
-    const { props } = placeProps(w, rules, floorY, seeded(3));
-    const blocks = props.filter((p) => p.type === "block");
-    expect(blocks.length).toBeGreaterThan(0);
-    // every block touches another block or stands alone as part of a deliberate stepping-stone pattern
-    const touching = blocks.filter((b) => blocks.some((o) => o !== b && Math.abs(o.x - b.x) + Math.abs(o.y - b.y) === 16));
-    expect(touching.length / blocks.length).toBeGreaterThan(0.5);
-    for (const b of blocks) {
-      for (let y = b.y; y < b.y + b.h; y += 2) {
-        for (let x = b.x; x < b.x + b.w; x += 2) {
-          expect(before[Math.floor(y / 2) * w.MW + Math.floor(x / 2)]).toBe(0);
-        }
+  it("puts no pipe or spring on spots to keep clear either", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const { w, rules, floorY } = page();
+      const keep = [...rules.map((r) => r.y), floorY].map((y) => ({ x: 250, y: y - 30, w: 350, h: 20 }));
+      for (const p of placeProps(w, rules, floorY, seeded(seed), keep).props) {
+        if (p.type === "pipe" || p.type === "spring") expect(keep.some((b) => p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y)).toBe(false);
       }
     }
   });
-});
 
-describe("placeProps on a wide page", () => {
-  it("only floats block structures within jump range of somewhere already standable", () => {
-    // content in the middle third, wide empty margins on both sides
-    const w = createWorld(2400, 2000);
-    const rules = [300, 900, 1500].map((y) => ({ x1: 800, x2: 1600, y }));
-    for (const r of rules) fillRect(w, r.x1, r.y, r.x2 - r.x1, 2, ONEWAY);
-    const floorY = 1990;
-    fillRect(w, 0, floorY, 2400, 10, HARD);
-    const { props } = placeProps(w, rules, floorY, seeded(12));
-    const blocks = props.filter((p) => p.type === "block");
-    expect(blocks.some((b) => b.x < 600 || b.x > 1800)).toBe(true); // the margins do get some
-    // every block is near a rule, the floor, or another block (structures chain outwards)
-    const anchors = [...rules.flatMap((r) => [r.x1, r.x2].map((x) => ({ x, y: r.y }))), ...blocks];
-    for (const b of blocks) {
-      const nearFloor = floorY - b.y <= 260;
-      const nearRule = rules.some((r) => Math.max(0, r.x1 - b.x, b.x - r.x2) <= 176 && Math.abs(r.y - b.y) <= 260);
-      const nearBlock = anchors.some((o) => o !== b && Math.abs(o.x - b.x) <= 200 && Math.abs(o.y - b.y) <= 260);
-      expect(nearFloor || nearRule || nearBlock).toBe(true);
-    }
+  it("puts nothing on spots to keep clear, such as list bullets", () => {
+    const keep = [{ x: 300, y: 300, w: 300, h: 2000 }];
+    const { w, rules, floorY } = page();
+    const { pieces } = placeProps(w, rules, floorY, seeded(3), keep);
+    expect(pieces.length).toBeGreaterThan(0);
+    for (const p of pieces) expect(p.x + p.piece.w <= 300 || p.y + p.piece.h <= 300 || p.y >= 2300).toBe(true);
   });
 });
 

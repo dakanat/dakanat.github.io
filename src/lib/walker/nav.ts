@@ -35,27 +35,33 @@ export interface Nav {
   surf: Int32Array;
   nodes: NavNode[];
   segNodes: Map<number, NavNode[]>;
-  buckets: Map<string, NavNode[]>;
+  /** nodes by 64px square, see bucketKey */
+  buckets: Map<number, NavNode[]>;
 }
 
 const NODE_SPACING = 6; // cells between sampled nodes along a surface
 const LAUNCH_EVERY = 4; // every 4th node along a surface (about 48px) can start a jump
 const MAX_JUMP_TARGETS = 20; // surfaces considered per jump
+const MORE_PLATFORMS = 6; // and this many of the rules and platforms beyond those
 const BUCKET = 64;
 const MAX_JUMP_DX = 320;
 /** Sideways speed limit in the air, so long jumps float instead of shooting across. */
 const MAX_JUMP_VX = 200;
+/** How far above the higher end a jump peaks. */
+const JUMP_CLEAR = 18;
 const MAX_JUMP_UP = 420;
 const MAX_JUMP_DOWN = 420;
 /** Height a jump can clear without a cost penalty; higher jumps are allowed but discouraged. */
 const EASY_JUMP_UP = 80;
+
+const bucketKey = (bx: number, by: number) => (by + 16) * 4096 + bx + 16;
 
 function addNode(nav: Nav, x: number, y: number, seg: number): NavNode {
   const nd: NavNode = { i: nav.nodes.length, x, y, seg, links: [], jumps: null };
   nav.nodes.push(nd);
   if (!nav.segNodes.has(seg)) nav.segNodes.set(seg, []);
   nav.segNodes.get(seg)!.push(nd);
-  const k = `${Math.floor(x / BUCKET)},${Math.floor(y / BUCKET)}`;
+  const k = bucketKey(Math.floor(x / BUCKET), Math.floor(y / BUCKET));
   if (!nav.buckets.has(k)) nav.buckets.set(k, []);
   nav.buckets.get(k)!.push(nd);
   return nd;
@@ -79,10 +85,10 @@ export function buildNav(w: World, specials: Special[], avoid: (x: number, y: nu
     }
     return a;
   };
-  const cols: number[][] = [];
-  for (let cx = 0; cx < MW; cx++) {
-    const col: number[] = [];
-    for (let cy = 1; cy < MH; cy++) {
+  const cols: number[][] = Array.from({ length: MW }, () => []);
+  // row by row, the order the mask lies in memory
+  for (let cy = 1; cy < MH; cy++) {
+    for (let cx = 0; cx < MW; cx++) {
       if (!mask[cy * MW + cx] || mask[(cy - 1) * MW + cx] || avoid(cx * S + 1, cy * S)) continue;
       let ok = true;
       for (let k = 1; k <= FH / S && cy - k >= 0 && ok; k++) {
@@ -98,9 +104,8 @@ export function buildNav(w: World, specials: Special[], avoid: (x: number, y: nu
       const id = pts.length;
       pts.push({ cx, cy });
       parent.push(id);
-      col.push(id);
+      cols[cx].push(id);
     }
-    cols.push(col);
   }
   for (let cx = 1; cx < MW; cx++) {
     for (const id of cols[cx]) {
@@ -203,6 +208,18 @@ export function segAt(w: World, nav: Nav, x: number, y: number): number {
   return -1;
 }
 
+/** The spot a tap at (x, y) means: on the first surface below it, or on top of the block or landform it hit. */
+export function surfaceBelow(w: World, nav: Nav, x: number, y: number): NavNode | null {
+  let top = y;
+  while (top > 0 && hard(w, x, top)) top -= S;
+  for (let yy = Math.max(0, Math.min(top, y - 10)); yy < Math.min(w.H, y + 600); yy += S) {
+    const s = segAt(w, nav, x, yy);
+    const n = s < 0 ? null : nearestOnSeg(nav, s, x);
+    if (n) return n;
+  }
+  return null;
+}
+
 export function nearestOnSeg(nav: Nav, seg: number, x: number): NavNode | null {
   let best: NavNode | null = null;
   for (const n of nav.segNodes.get(seg) ?? []) if (!best || Math.abs(n.x - x) < Math.abs(best.x - x)) best = n;
@@ -212,11 +229,15 @@ export function nearestOnSeg(nav: Nav, seg: number, x: number): NavNode | null {
 export function nearestNode(nav: Nav, x: number, y: number, maxDist: number): NavNode | null {
   let best: NavNode | null = null;
   let bd = maxDist;
-  for (const n of nav.nodes) {
-    const d = Math.hypot(n.x - x, n.y - y);
-    if (d < bd) {
-      bd = d;
-      best = n;
+  for (let by = Math.floor((y - maxDist) / BUCKET); by <= Math.floor((y + maxDist) / BUCKET); by++) {
+    for (let bx = Math.floor((x - maxDist) / BUCKET); bx <= Math.floor((x + maxDist) / BUCKET); bx++) {
+      for (const n of nav.buckets.get(bucketKey(bx, by)) ?? []) {
+        const d = Math.hypot(n.x - x, n.y - y);
+        if (d < bd) {
+          bd = d;
+          best = n;
+        }
+      }
     }
   }
   return best;
@@ -250,7 +271,7 @@ export function ballistic(
   const dy = y1 - y0;
   if (check && (Math.abs(dx) > MAX_JUMP_DX || dy < -MAX_JUMP_UP || dy > MAX_JUMP_DOWN)) return null;
   if (fixedV !== undefined && fixedV * fixedV + 2 * G * dy < 0) return null; // too high for this bounce
-  const h = fixedV !== undefined ? (fixedV * fixedV) / (2 * G) : y0 - Math.min(y0, y1) + 18;
+  const h = fixedV !== undefined ? (fixedV * fixedV) / (2 * G) : y0 - Math.min(y0, y1) + JUMP_CLEAR;
   const vy = fixedV !== undefined ? -fixedV : -Math.sqrt(2 * G * h);
   const t = (-vy + Math.sqrt(vy * vy + 2 * G * dy)) / G;
   const vx = dx / t;
@@ -267,31 +288,47 @@ export function ballistic(
   return { vx, vy, t, clear };
 }
 
+/** How far sideways a jump between two heights `dy` apart can go, up or down: flat ones are the shortest. */
+export const jumpReach = (dy: number) => MAX_JUMP_VX * (Math.sqrt((2 * JUMP_CLEAR) / G) + Math.sqrt((2 * (Math.abs(dy) + JUMP_CLEAR)) / G));
+
 export function jumpsFrom(w: World, nav: Nav, nd: NavNode): Link[] {
   if (nd.jumps) return nd.jumps;
   if (!nd.launch) return (nd.jumps = []);
-  // a couple of candidates per surface, nearest first
-  const best = new Map<number, { m: NavNode; d: number }[]>();
+  // the two nearest candidates per surface
+  const best = new Map<number, { near: NavNode; d: number; next: NavNode | null; d2: number }>();
   const bx0 = Math.floor(nd.x / BUCKET);
   const by0 = Math.floor(nd.y / BUCKET);
   const rx = Math.ceil(MAX_JUMP_DX / BUCKET);
   for (let i = -rx; i <= rx; i++) {
     for (let j = -Math.ceil(MAX_JUMP_UP / BUCKET); j <= Math.ceil(MAX_JUMP_DOWN / BUCKET); j++) {
-      for (const m of nav.buckets.get(`${bx0 + i},${by0 + j}`) ?? []) {
+      for (const m of nav.buckets.get(bucketKey(bx0 + i, by0 + j)) ?? []) {
         if (m.seg === nd.seg) continue;
-        if (Math.abs(m.x - nd.x) > MAX_JUMP_DX) continue;
-        const d = Math.hypot(m.x - nd.x, m.y - nd.y);
-        const list = best.get(m.seg) ?? [];
-        list.push({ m, d });
-        best.set(m.seg, list);
+        const dx = m.x - nd.x;
+        const dy = m.y - nd.y;
+        if (dx > MAX_JUMP_DX || dx < -MAX_JUMP_DX) continue;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        const e = best.get(m.seg);
+        if (!e) best.set(m.seg, { near: m, d, next: null, d2: Infinity });
+        else if (d < e.d) {
+          e.next = e.near;
+          e.d2 = e.d;
+          e.near = m;
+          e.d = d;
+        } else if (d < e.d2) {
+          e.next = m;
+          e.d2 = d;
+        }
       }
     }
   }
   nd.jumps = [];
   // nearest surfaces first, and only a limited number of them
-  const lists = [...best.values()].map((l) => l.sort((a, b) => a.d - b.d)).sort((a, b) => a[0].d - b[0].d);
-  for (const list of lists.slice(0, MAX_JUMP_TARGETS)) {
-    for (const { m, d } of list.slice(0, 2)) {
+  const surfaces = [...best.values()].sort((a, b) => a.d - b.d);
+  // next to the text the glyphs alone would use that up, so a few platforms further off still count
+  const further = surfaces.slice(MAX_JUMP_TARGETS).filter(({ near: m }) => cell(w, m.x, m.y) !== TEXT);
+  for (const { near, d: d1, next, d2 } of [...surfaces.slice(0, MAX_JUMP_TARGETS), ...further.slice(0, MORE_PLATFORMS)]) {
+    for (const [m, d] of [[near, d1], [next, d2]] as const) {
+      if (!m) break;
       if (nd.spring) {
         // from a spring the walker always bounces with the same force; only its sideways speed can vary
         const arc = ballistic(w, nd.x, nd.y, m.x, m.y, true, SPRING_V);
@@ -394,6 +431,15 @@ export function findPath(w: World, nav: Nav, start: NavNode, goal: NavNode, maxE
  * placed on these, so every star can be collected from wherever the walker is.
  */
 export function roundTrip(w: World, nav: Nav, root: NavNode): Set<number> {
+  const steps = roundTripSteps(w, nav, root);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The same, one surface point per step, so it can be spread over several idle moments. */
+export function* roundTripSteps(w: World, nav: Nav, root: NavNode): Generator<void, Set<number>> {
   const forward = new Set([root.i]);
   const back = new Map<number, number[]>();
   for (const queue = [root]; queue.length; ) {
@@ -405,6 +451,7 @@ export function roundTrip(w: World, nav: Nav, root: NavNode): Set<number> {
       forward.add(e.to.i);
       queue.push(e.to);
     }
+    yield;
   }
   const both = new Set([root.i]);
   for (const queue = [root.i]; queue.length; ) {
