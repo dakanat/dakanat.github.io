@@ -3,6 +3,7 @@ import stats from "@/data/stats.json";
 import { SEMANTIC_SCHOLAR_AUTHOR_URL, totalCitations } from "@/data/scholar";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { Locale } from "@/i18n/locales";
 
 // AtCoder rating colors, lightened where the official hue is unreadable on a dark background
 export const ATCODER_COLOR_HEX: Record<string, string> = {
@@ -22,7 +23,7 @@ export default function Header({
   profile,
 }: {
   t: Dictionary;
-  locale: string;
+  locale: Locale;
   profile: Profile;
 }) {
   const atcoder = stats.atcoder as { rating: number; color: string } | null;

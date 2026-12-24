@@ -1,5 +1,8 @@
-import { locales } from "@/i18n/dictionaries";
+import { locales } from "@/i18n/locales";
 import SetLang from "@/components/SetLang";
+
+/** Only the locales below exist; anything else is a 404. */
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));

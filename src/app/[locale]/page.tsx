@@ -8,14 +8,10 @@ import Funding from "@/components/Funding";
 import Skills from "@/components/Skills";
 import Footer from "@/components/Footer";
 import Playground from "@/components/Playground";
-import { getDictionary, locales } from "@/i18n/dictionaries";
+import { notFound } from "next/navigation";
+import { getDictionary } from "@/i18n/dictionaries";
+import { isLocale } from "@/i18n/locales";
 import { getCvData } from "@/data/cv";
-
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
 
 export default async function Home({
   params,
@@ -23,6 +19,7 @@ export default async function Home({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const [t, cv] = await Promise.all([getDictionary(locale), getCvData(locale)]);
 
   return (

@@ -4,10 +4,6 @@ import Header from "@/components/Header";
 import stats from "@/data/stats.json";
 import { makeDictionary, makeProfile } from "@/__tests__/helpers/fixtures";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/en",
-}));
-
 vi.mock("next/link", () => ({
   default: ({
     href,

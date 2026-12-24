@@ -11,11 +11,14 @@
     "fetch-stats": "node scripts/fetch-stats.mjs",
     "test": "vitest",
     "test:run": "vitest run",
-    "build:pdf": "node scripts/build-pdf.mjs"
+    "build:pdf": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-pdf.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "packageManager": "pnpm@10.29.2",
   "dependencies": {
     "next": "^16.4.3",

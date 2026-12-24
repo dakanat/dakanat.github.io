@@ -1,3 +1,5 @@
+import type { Locale } from "./locales";
+
 export type Dictionary = {
   sections: {
     education: string;
@@ -40,20 +42,11 @@ export type Dictionary = {
   };
 };
 
-const dictionaries: Record<string, () => Promise<Dictionary>> = {
+const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   en: () => import("./en").then((m) => m.default),
   ja: () => import("./ja").then((m) => m.default),
 };
 
-export async function getDictionary(locale: string): Promise<Dictionary> {
-  const loader = dictionaries[locale] ?? dictionaries.en;
-  return loader();
-}
-
-export const locales = ["ja", "en"] as const;
-export type Locale = (typeof locales)[number];
-
-/** Japanese for visitors whose browser prefers Japanese, English for everyone else. */
-export function pickLocale(languages: readonly string[]): Locale {
-  return languages[0]?.toLowerCase().startsWith("ja") ? "ja" : "en";
+export function getDictionary(locale: Locale): Promise<Dictionary> {
+  return dictionaries[locale]();
 }

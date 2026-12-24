@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/locales";
+
 export interface Profile {
   name: string;
   title: string;
@@ -66,13 +68,12 @@ export interface CvData {
   skills: SkillEntry[];
 }
 
-const modules: Record<string, () => Promise<{ default: CvData }>> = {
+const modules: Record<Locale, () => Promise<{ default: CvData }>> = {
   en: () => import("./cv.en"),
   ja: () => import("./cv.ja"),
 };
 
-export async function getCvData(locale: string): Promise<CvData> {
-  const load = modules[locale] ?? modules.en;
-  const mod = await load();
+export async function getCvData(locale: Locale): Promise<CvData> {
+  const mod = await modules[locale]();
   return mod.default;
 }

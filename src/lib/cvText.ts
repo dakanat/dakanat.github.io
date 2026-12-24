@@ -1,7 +1,6 @@
 import type { CvData } from "@/data/cv";
 import { citationsFor, statsDate, totalCitations } from "@/data/scholar";
-
-const SITE = "https://dakanat.github.io";
+import { SITE_URL, localePath } from "@/lib/site";
 
 /** Plain-text summary of the CV for AI agents, following the llms.txt convention. */
 export function toLlmsTxt(cv: CvData): string {
@@ -12,9 +11,9 @@ export function toLlmsTxt(cv: CvData): string {
     `> ${p.title}. Research interests: ${p.researchInterests}`,
     "",
     "## Pages",
-    `- [CV (English)](${SITE}/en/)`,
-    `- [CV (日本語)](${SITE}/ja/)`,
-    `- [CV as JSON](${SITE}/cv.json): structured data for both languages`,
+    `- [CV (English)](${SITE_URL}${localePath("en")})`,
+    `- [CV (日本語)](${SITE_URL}${localePath("ja")})`,
+    `- [CV as JSON](${SITE_URL}/cv.json): structured data for both languages`,
     "",
     "## Contact",
     `- Email: ${p.email}`,
