@@ -1,5 +1,10 @@
+import { compose, type Placed, type Rule } from "./compose";
+import type { Box } from "./dom";
 import type { Nav, Special } from "./nav";
-import { EMPTY, HARD, S, TEXT, fillRect, isEmptyRect, standable, type World } from "./world";
+import { CELL, type Spot } from "./pieces";
+import { HARD, ONEWAY, S, fillRect, isEmptyRect, type World } from "./world";
+
+export type { Rule } from "./compose";
 
 export interface Prop {
   type: "block" | "pipe" | "ladder" | "spring";
@@ -11,13 +16,6 @@ export interface Prop {
   bump: number;
 }
 
-/** A horizontal rule (section border) the walker can stand on. */
-export interface Rule {
-  x1: number;
-  x2: number;
-  y: number;
-}
-
 export interface Star {
   x: number;
   y: number;
@@ -27,182 +25,117 @@ export interface Star {
   skip?: boolean;
 }
 
-const BLOCK = 16;
 const PIPE_W = 30;
 const PIPE_H = 36;
 const SPRING_W = 14;
 const SPRING_H = 12;
-const LADDER_W = 14;
-/**
- * How far from somewhere the walker can already stand a floating structure may be. Kept inside
- * what one jump covers under the sideways speed cap: a 240px rise takes ~1.2s in the air, so
- * even with ~40px between the nearest surface points the needed speed stays under 200px/s.
- */
-const REACH_X = 160;
-const REACH_Y = 240;
-const LADDER_MIN = 40;
-const LADDER_MAX = 200;
-const LADDER_MAX_TEXT = 0.04; // share of the ladder's strip that may run behind text
 
 const snap = (v: number) => Math.round(v / S) * S;
 
+export interface Layout {
+  props: Prop[];
+  specials: Special[];
+  /** spots on set pieces where a star looks placed on purpose */
+  perches: Spot[];
+  /** the set pieces the props belong to (their ground and planks are drawn whole, see terrain.ts) */
+  pieces: Placed[];
+}
+
+/** The page positions of one kind of thing standing on the set pieces. */
+export const onPieces = (pieces: Placed[], kind: "fires" | "benches" | "cats" | "birds" | "grass" | "bushes" | "trees" | "stars"): Spot[] =>
+  pieces.flatMap((p) => p.piece[kind].map((s) => ({ x: p.x + s.x, y: p.y + s.y })));
+
 /**
- * Scatters faint props over the empty parts of the page:
- * short ladders between two standable spots one above the other (mostly through empty space),
- * pairs of linked pipes standing on rules, and small block structures (stairs, stacks, bridges).
- * Writes the solid props into the world and returns the links they add to navigation.
+ * Furnishes the empty parts of the page: pairs of linked pipes standing on rules, the set pieces
+ * (see compose.ts), and springs. Writes everything solid into the world and returns the links
+ * it all adds to navigation. Nothing is put on `keepClear`.
  */
-export function placeProps(
-  w: World,
-  rules: Rule[],
-  floorY: number,
-  rand: () => number,
-): { props: Prop[]; specials: Special[]; perches: { x: number; y: number }[] } {
+export function placeProps(w: World, rules: Rule[], floorY: number, rand: () => number, keepClear: Box[] = []): Layout {
   const props: Prop[] = [];
   const specials: Special[] = [];
-  /** tops of block structures, where a star looks placed on purpose */
-  const perches: { x: number; y: number }[] = [];
+  const add = (type: Prop["type"], x: number, y: number, pw: number, ph: number) => props.push({ type, x, y, w: pw, h: ph, bump: 0 });
   const overlaps = (x: number, y: number, pw: number, ph: number, m: number) =>
     props.some((p) => x < p.x + p.w + m && x + pw > p.x - m && y < p.y + p.h + m && y + ph > p.y - m);
-
-  const sorted = [...rules].sort((a, b) => a.y - b.y);
-  const wanted = Math.max(2, Math.round(w.H / 180));
-  let ladders = 0;
-  for (let tries = 0; tries < wanted * 30 && ladders < wanted; tries++) {
-    const x = snap(8 + rand() * (w.W - LADDER_W - 16));
-    const mid = x + LADDER_W / 2;
-    const ys: number[] = [];
-    for (let y = S; y < w.H; y += S) if (standable(w, mid, y)) ys.push(y);
-    if (ys.length < 2) continue;
-    const top = ys[Math.floor(rand() * (ys.length - 1))];
-    const bottom = ys.find((y) => y - top >= LADDER_MIN);
-    if (bottom === undefined || bottom - top > LADDER_MAX) continue;
-    if (overlaps(x, top, LADDER_W, bottom - top, 24)) continue;
-    if (!stripClear(w, x, top + S, LADDER_W, bottom - top - 2 * S)) continue;
-    props.push({ type: "ladder", x, y: top, w: LADDER_W, h: bottom - top, bump: 0 });
-    specials.push({ kind: "ladder", x: mid, top: [mid, top], bottom: [mid, bottom] });
-    ladders++;
-  }
+  const clear = (x: number, y: number, pw: number, ph: number) =>
+    isEmptyRect(w, x, y, pw, ph) && !keepClear.some((b) => x < b.x + b.w && x + pw > b.x && y < b.y + b.h && y + ph > b.y);
+  const bases = [...[...rules].sort((a, b) => a.y - b.y), { x1: 0, x2: w.W, y: floorY }];
 
   // pipes stand on rules or on the floor, and come in linked pairs far apart vertically
-  const bases = [...sorted, { x1: 0, x2: w.W, y: floorY }];
-  const spots: { x: number; y: number }[] = [];
+  const spots: Spot[] = [];
   for (const r of bases) {
     for (let x = snap(r.x1 + 8); x <= r.x2 - PIPE_W - 8; x += 12) {
-      if (isEmptyRect(w, x - 4, r.y - PIPE_H - 6, PIPE_W + 8, PIPE_H + 6)) spots.push({ x, y: r.y });
+      if (clear(x - 4, r.y - PIPE_H - 6, PIPE_W + 8, PIPE_H + 6)) spots.push({ x: x + PIPE_W / 2, y: r.y });
     }
   }
+  const pipe = (s: Spot) => add("pipe", s.x - PIPE_W / 2, s.y - PIPE_H, PIPE_W, PIPE_H);
+  const link = (a: Spot, b: Spot) => specials.push({ kind: "pipe", a: [a.x, a.y - PIPE_H], b: [b.x, b.y - PIPE_H] });
+  const freeSpots = () => spots.filter((s) => !overlaps(s.x - PIPE_W / 2, s.y - PIPE_H, PIPE_W, PIPE_H, 40));
   const pairs = Math.max(1, Math.min(3, Math.round(w.H / 1400)));
-  for (let p = 0; p < pairs && spots.length > 1; p++) {
-    const free = spots.filter((s) => !overlaps(s.x, s.y - PIPE_H, PIPE_W, PIPE_H, 40));
+  for (let p = 0; p < pairs; p++) {
+    const free = freeSpots();
     if (free.length < 2) break;
     const a = free[Math.floor(rand() * free.length)];
     const far = free.filter((s) => Math.abs(s.y - a.y) > w.H / 3);
     if (!far.length) break;
     const b = far[Math.floor(rand() * far.length)];
-    for (const s of [a, b]) props.push({ type: "pipe", x: s.x, y: s.y - PIPE_H, w: PIPE_W, h: PIPE_H, bump: 0 });
-    specials.push({ kind: "pipe", a: [a.x + PIPE_W / 2, a.y - PIPE_H], b: [b.x + PIPE_W / 2, b.y - PIPE_H] });
+    pipe(a);
+    pipe(b);
+    link(a, b);
   }
 
-  // block structures: small, deliberate shapes rather than loose noise.
-  // Grounded ones (stairs, stacks) stand on rules or the floor; floating ones (bridges, steps) sit in open space.
-  const structures: { x: number; y: number }[] = [];
-  const farFromOthers = (x: number, y: number) => structures.every((st) => Math.hypot(st.x - x, st.y - y) > 160);
-  // Places the walker can already stand on. Floating structures must be within jump range of one,
-  // and each structure placed becomes one too, so the side margins fill in as a connected chain
-  // reaching out from the rules and the floor: nothing gets stranded out of reach on wide screens.
-  const anchors: { x: number; y: number }[] = [];
-  for (const r of [...sorted, { x1: 0, x2: w.W, y: floorY }]) {
-    for (let x = r.x1; x < r.x2; x += 120) anchors.push({ x, y: r.y });
-    anchors.push({ x: r.x2, y: r.y });
-  }
-  const anchored = (x0: number, width: number, top: number) =>
-    anchors.some((a) => Math.max(0, x0 - a.x, a.x - (x0 + width)) <= REACH_X && Math.abs(a.y - top) <= REACH_Y);
-  const tryPlace = (cells: [number, number][], ax: number, baseY: number, needsAnchor = false) => {
-    const cols = Math.max(...cells.map(([c]) => c)) + 1;
-    const rows = Math.max(...cells.map(([, r]) => r)) + 1;
-    const x0 = snap(ax);
-    const top = baseY - rows * BLOCK;
-    if (needsAnchor && !anchored(x0, cols * BLOCK, top)) return false;
-    if (!isEmptyRect(w, x0 - 8, top - 14, cols * BLOCK + 16, rows * BLOCK + 14)) return false;
-    if (overlaps(x0, top, cols * BLOCK, rows * BLOCK, 20) || !farFromOthers(x0, top)) return false;
-    for (const [c, r] of cells) {
-      props.push({ type: "block", x: x0 + c * BLOCK, y: baseY - (r + 1) * BLOCK, w: BLOCK, h: BLOCK, bump: 0 });
-      anchors.push({ x: x0 + c * BLOCK + BLOCK / 2, y: baseY - (r + 1) * BLOCK });
+  const pieces = compose(w, rules, floorY, rand, [...props, ...keepClear]);
+  const ends: Spot[] = [];
+  for (const { piece, x, y } of pieces) {
+    for (let i = 0; i < piece.earth.length; i++) {
+      if (piece.earth[i]) fillRect(w, x + (i % piece.cols) * CELL, y + Math.floor(i / piece.cols) * CELL, CELL, CELL, HARD);
     }
-    structures.push({ x: x0, y: top });
-    const topRow = Math.max(...cells.map(([, r]) => r));
-    const [tc] = cells.find(([, r]) => r === topRow)!;
-    perches.push({ x: x0 + tc * BLOCK + BLOCK / 2, y: baseY - (topRow + 1) * BLOCK });
-    return true;
-  };
-  const grounded: [number, number][][] = [
-    [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2]], // stairs up to the right
-    [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [2, 0]], // stairs up to the left
-    [[0, 0], [0, 1]],
-    [[0, 0], [0, 1], [0, 2]],
-    [[0, 0], [1, 0], [1, 1]],
-  ];
-  const floating: [number, number][][] = [
-    [[0, 0], [1, 0], [2, 0]],
-    [[0, 0], [1, 0], [2, 0], [3, 0]],
-    [[0, 0], [2, 1], [4, 2]], // stepping stones going up
-    [[0, 2], [2, 1], [4, 0]], // and going down
-  ];
-  const wantGrounded = Math.max(4, Math.round(w.H / 300));
-  for (let tries = 0, n = 0; tries < 400 && n < wantGrounded; tries++) {
-    const base = bases[Math.floor(rand() * bases.length)];
-    const ax = base.x1 + 8 + rand() * Math.max(0, base.x2 - base.x1 - 80);
-    if (tryPlace(maybeMirror(grounded[Math.floor(rand() * grounded.length)], rand), ax, base.y)) n++;
+    for (const p of piece.planks) fillRect(w, x + p.x, y + p.y, p.w, S, ONEWAY);
+    for (const b of piece.blocks) add("block", x + b.x, y + b.y, CELL, CELL);
+    for (const l of piece.ladders) {
+      add("ladder", x + l.x, y + l.y, l.w, l.h);
+      const mid = x + l.x + l.w / 2;
+      specials.push({ kind: "ladder", x: mid, top: [mid, y + l.y], bottom: [mid, y + l.y + l.h] });
+    }
+    for (const s of piece.springs) spring(x + s.x, y + s.y);
+    ends.push(...piece.pipes.map((s) => ({ x: x + s.x, y: y + s.y })));
   }
-  // the side margins are the emptiest part of the page, so floating structures are denser there
-  // more of them on wider pages, where the side margins are larger
-  const wantFloating = Math.max(5, Math.round((w.H / 200) * Math.max(1, w.W / 1100)));
-  for (let tries = 0, n = 0; tries < wantFloating * 120 && n < wantFloating; tries++) {
-    const ax = 8 + rand() * (w.W - 100);
-    const baseY = snap(100 + rand() * (floorY - 160));
-    if (tryPlace(maybeMirror(floating[Math.floor(rand() * floating.length)], rand), ax, baseY, true)) n++;
+  // pipes on set pieces are linked across the page; an odd one out leads to a pipe on a rule or the floor
+  ends.sort((a, b) => a.y - b.y);
+  if (ends.length % 2) {
+    const odd = ends.pop()!;
+    const free = freeSpots().filter((s) => !pieces.some((p) => s.x > p.x - 40 && s.x < p.x + p.piece.w + 40 && s.y > p.y && s.y < p.y + p.piece.h + 60));
+    if (free.length) {
+      const b = free[Math.floor(rand() * free.length)];
+      pipe(odd);
+      pipe(b);
+      link(odd, b);
+    }
+  }
+  for (let i = 0, half = ends.length / 2; i < half; i++) {
+    pipe(ends[i]);
+    pipe(ends[i + half]);
+    link(ends[i], ends[i + half]);
   }
 
-  // springs on structure tops, rules and the floor; landing on one bounces the walker high
-  const onRules = Array.from({ length: Math.max(4, Math.round(w.H / 350)) }, () => {
+  // springs on rules and the floor; landing on one bounces the walker high
+  for (let i = Math.max(3, Math.round(w.H / 700)); i > 0; i--) {
     const r = bases[Math.floor(rand() * bases.length)];
-    return { x: r.x1 + 12 + rand() * Math.max(0, r.x2 - r.x1 - 24), y: r.y };
-  });
-  const springSpots = [...perches.filter(() => rand() < 0.5), ...onRules];
-  for (const sp of springSpots) {
-    const x = snap(sp.x - SPRING_W / 2);
-    const y = sp.y - SPRING_H;
-    if (!isEmptyRect(w, x - 2, y - 10, SPRING_W + 4, SPRING_H + 10) || overlaps(x, y, SPRING_W, SPRING_H, 10)) continue;
-    props.push({ type: "spring", x, y, w: SPRING_W, h: SPRING_H, bump: 0 });
-    specials.push({ kind: "spring", top: [x + SPRING_W / 2, y] });
+    const x = snap(r.x1 + 12 + rand() * Math.max(0, r.x2 - r.x1 - 24));
+    if (!clear(x - SPRING_W / 2 - 2, r.y - SPRING_H - 10, SPRING_W + 4, SPRING_H + 10)) continue;
+    if (overlaps(x - SPRING_W / 2, r.y - SPRING_H, SPRING_W, SPRING_H, 10)) continue;
+    // posts are only scenery, so the map does not know about them
+    if (pieces.some((p) => Math.abs(p.x + p.piece.w / 2 - x) < (p.piece.w + SPRING_W) / 2 && r.y > p.y && r.y - SPRING_H < p.y + p.piece.h)) continue;
+    spring(x, r.y);
+  }
+  function spring(x: number, y: number) {
+    add("spring", x - SPRING_W / 2, y - SPRING_H, SPRING_W, SPRING_H);
+    specials.push({ kind: "spring", top: [x, y - SPRING_H] });
   }
 
   for (const p of props) if (p.type !== "ladder") fillRect(w, p.x, p.y, p.w, p.h, HARD);
-  return { props, specials, perches };
-}
-
-/** Flips a block pattern left-to-right half of the time, so stairs face both ways. */
-function maybeMirror(cells: [number, number][], rand: () => number): [number, number][] {
-  if (rand() < 0.5) return cells;
-  const cols = Math.max(...cells.map(([c]) => c));
-  return cells.map(([c, r]) => [cols - c, r]);
-}
-
-/** No hard cells, and only a little text, in the strip a ladder would occupy. */
-function stripClear(w: World, x: number, y: number, width: number, height: number): boolean {
-  let text = 0;
-  let total = 0;
-  for (let cy = Math.floor(y / S); cy < Math.ceil((y + height) / S); cy++) {
-    for (let cx = Math.floor(x / S); cx < Math.ceil((x + width) / S); cx++) {
-      const v = cx >= 0 && cx < w.MW && cy >= 0 && cy < w.MH ? w.mask[cy * w.MW + cx] : HARD;
-      if (v === HARD) return false;
-      if (v === TEXT) text++;
-      else if (v !== EMPTY) return false;
-      total++;
-    }
-  }
-  return total > 0 && text / total <= LADDER_MAX_TEXT;
+  // in random order, so the stars are not all given to the text column, which comes first
+  const perches = onPieces(pieces, "stars").map((s) => ({ s, k: rand() })).sort((a, b) => a.k - b.k).map(({ s }) => s);
+  return { props, specials, perches, pieces };
 }
 
 /**

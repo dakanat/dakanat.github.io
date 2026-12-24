@@ -104,7 +104,10 @@ export function respawn(me: Walker, env: Env) {
   const cands = env.nav.nodes.filter((n) => n.y > top + 40 && n.y < top + (bottom - top) * 0.6);
   const n = cands[Math.floor(env.rand() * cands.length)] ?? env.nav.nodes[0];
   if (!n) return;
-  Object.assign(me, { x: n.x, y: Math.max(top - 20, n.y - 160), vx: 0, vy: 0, ground: false });
+  // from as high up as there is open air above that spot, so it does not start inside a landform
+  let y = n.y;
+  while (y - S >= Math.max(top - 20, n.y - 160) && bodyFree(env.world, n.x, y - S)) y -= S;
+  Object.assign(me, { x: n.x, y, vx: 0, vy: 0, ground: false });
   me.path = null;
   me.climb = null;
   me.pipe = null;
@@ -122,9 +125,23 @@ export function standStill(me: Walker, env: Env) {
   me.jumping = null;
 }
 
+/** Before a relayout: drops everything the walker was up to, as it was all measured on the old page. */
+export function interrupt(me: Walker) {
+  Object.assign(me, {
+    path: null, goal: null, flag: null, chasing: null, restAt: null, dropFrom: null,
+    hurry: false, toChest: false, usePipe: false, visit: false, wait: 0, mode: "idle",
+  } satisfies Partial<Walker>);
+  if (me.flight || me.jumping || me.climb || me.pipe) me.ground = false; // it falls from where it is
+  me.flight = null;
+  me.jumping = null;
+  me.climb = null;
+  me.pipe = null;
+  me.sink = 0;
+}
+
 /** After a relayout, nudges the walker out of anything that now overlaps it. */
 export function settle(me: Walker, w: World) {
-  for (let k = 0; k < 40 && (hard(w, me.x, me.y - S) || !bodyFree(w, me.x, me.y)); k++) me.y -= S;
+  while (me.y > 0 && (hard(w, me.x, me.y - S) || !bodyFree(w, me.x, me.y))) me.y -= S;
   if (me.ground && !groundAt(w, me.x, me.y)) me.ground = false;
 }
 
@@ -299,6 +316,13 @@ function giveUp(me: Walker) {
   me.mode = "idle";
   me.timer = 1.4;
   if (me.flag) me.flag.fail = true;
+}
+
+/** Forgets the star it is after, because that star is no longer there. */
+export function stopChasing(me: Walker) {
+  me.chasing = null;
+  me.path = null;
+  me.goal = null;
 }
 
 function arrive(me: Walker, env: Env) {

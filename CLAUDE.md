@@ -45,7 +45,7 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 | `src/components/RootDocument.tsx` | `<html>`/`<body>` shared by the root layouts and the 404 page (IBM Plex Sans JP 400/600, Mono 400/500/600, no italics; dark) |
 | `src/components/` | Section components (Header, Education, etc.), timeline `Section`/`Row` |
 | `src/components/Playground.tsx` | Stick-figure layer (canvases, star counter, tap-to-go) |
-| `src/lib/walker/` | Walker engine: `world` (collision map), `dom` (rasterizes rendered glyphs), `nav` (surfaces + pathfinding), `props` (ladders/pipes/blocks/stars), `walker` (behaviour), `render`, `engine` |
+| `src/lib/walker/` | Walker engine: `world` (collision map), `dom` (rasterizes rendered glyphs), `nav` (surfaces + pathfinding), `pieces` (set pieces drawn as ASCII templates), `compose` (lays them out: small ones in the text column, lanes of larger scenes in the side margins), `props` (pipes/springs/stars, turns set pieces into props), `decor` (creatures, fires, grass), `walker` (behaviour), `ink` (palette, colour wave, sprites), `terrain` (set pieces and props, copied from cached canvases), `render` (everything animated), `engine` |
 | `src/lib/site.ts` | Site URL and page paths |
 | `src/lib/metadata.ts` | Page metadata: title, description, canonical, hreflang, Open Graph |
 | `src/lib/cvText.ts` | CV → llms.txt text |

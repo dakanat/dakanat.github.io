@@ -12,6 +12,13 @@ export interface CharBox {
   bottom: number;
 }
 
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 const BAND = 2048; // rasterize in horizontal bands to stay under mobile canvas size limits
 
 /**
@@ -19,8 +26,9 @@ const BAND = 2048; // rasterize in horizontal bands to stay under mobile canvas 
  * is located with a Range and redrawn with its computed font on an offscreen canvas,
  * so the walker stands on the real glyph shapes. Elements marked [data-ground] add
  * one-way rules along their top border, and a hard floor closes off the bottom.
+ * `markers` are the list bullets, which nothing should cover.
  */
-export function rasterize(root: HTMLElement): { world: World; rules: Rule[]; floorY: number; chars: CharBox[] } {
+export function rasterize(root: HTMLElement): { world: World; rules: Rule[]; floorY: number; chars: CharBox[]; markers: Box[] } {
   const rr = root.getBoundingClientRect();
   const W = Math.ceil(root.clientWidth);
   const H = Math.ceil(root.scrollHeight);
@@ -61,12 +69,15 @@ export function rasterize(root: HTMLElement): { world: World; rules: Rule[]; flo
     }
   }
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  for (let y0 = 0; y0 < H; y0 += BAND) {
+  // only the part of the page that has text: on wide screens that is a narrow column
+  const left = Math.max(0, Math.floor(draws.reduce((m, d) => Math.min(m, d.x), W) / S) * S - 8);
+  const tw = Math.min(W, Math.ceil(chars.reduce((m, c) => Math.max(m, c.x2), 0)) + 8) - left;
+  canvas.width = Math.max(1, tw);
+  for (let y0 = 0; y0 < H && tw > 0; y0 += BAND) {
     const bh = Math.min(BAND, H - y0);
     canvas.height = bh;
     const g = canvas.getContext("2d", { willReadFrequently: true })!;
-    g.clearRect(0, 0, W, bh);
+    g.clearRect(0, 0, tw, bh);
     g.fillStyle = "#000";
     g.textBaseline = "alphabetic";
     g.textAlign = "left";
@@ -74,25 +85,12 @@ export function rasterize(root: HTMLElement): { world: World; rules: Rule[]; flo
     for (const d of draws) {
       if (d.bottom < y0 || d.top > y0 + bh) continue;
       if (d.font !== font) g.font = font = d.font;
-      g.fillText(d.ch, d.x, d.base - y0);
+      g.fillText(d.ch, d.x - left, d.base - y0);
     }
-    const data = g.getImageData(0, 0, W, bh).data;
-    for (let cy = Math.floor(y0 / S); cy < Math.min(world.MH, Math.ceil((y0 + bh) / S)); cy++) {
-      for (let cx = 0; cx < world.MW; cx++) {
-        let on = false;
-        for (let dy = 0; dy < S && !on; dy++) {
-          const py = cy * S + dy - y0;
-          if (py < 0 || py >= bh) continue;
-          for (let dx = 0; dx < S; dx++) {
-            const px = cx * S + dx;
-            if (px < W && data[(py * W + px) * 4 + 3] > 90) {
-              on = true;
-              break;
-            }
-          }
-        }
-        if (on) world.mask[cy * world.MW + cx] = TEXT;
-      }
+    const data = g.getImageData(0, 0, tw, bh).data;
+    for (let py = 0, i = 3; py < bh; py++) {
+      const row = Math.floor((y0 + py) / S) * world.MW;
+      for (let px = 0; px < tw; px++, i += 4) if (data[i] > 90) world.mask[row + Math.floor((left + px) / S)] = TEXT;
     }
   }
   const rules: Rule[] = [];
@@ -108,5 +106,12 @@ export function rasterize(root: HTMLElement): { world: World; rules: Rule[]; flo
   });
   const floorY = Math.floor((H - 8) / S) * S;
   fillRect(world, 0, floorY, W, H - floorY, HARD);
-  return { world, rules, floorY, chars };
+  // list bullets are not text nodes, so the map does not have them: report where they are
+  const markers = [...root.querySelectorAll("li")].flatMap((li) => {
+    const st = getComputedStyle(li);
+    if (st.listStyleType === "none") return [];
+    const r = li.getBoundingClientRect();
+    return [{ x: r.left - rr.left - 24, y: r.top - rr.top, w: 24, h: parseFloat(st.lineHeight) || 24 }];
+  });
+  return { world, rules, floorY, chars, markers };
 }

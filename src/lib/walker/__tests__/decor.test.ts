@@ -3,6 +3,7 @@ import { buildNav } from "@/lib/walker/nav";
 import {
   placeBirds,
   placeCats,
+  placeChest,
   placeFireflies,
   updateBirds,
   updateCats,
@@ -68,5 +69,18 @@ describe("creature behaviour", () => {
     expect(cat.x).not.toBe(600);
     expect(cat.x).toBeGreaterThan(450);
     expect(cat.x).toBeLessThan(750);
+  });
+});
+
+describe("placeChest", () => {
+  it("goes on the lowest surface that has room", () => {
+    const w = world();
+    expect(placeChest(w, buildNav(w, []), seeded(1))?.y).toBe(1990);
+    const nav = buildNav(w, []);
+    fillRect(w, 0, 1960, 800, 28, HARD); // the floor is taken
+    const chest = placeChest(w, nav, seeded(1));
+    expect(chest).not.toBeNull();
+    expect(chest!.y).toBeLessThan(1960);
+    expect(cell(w, chest!.x, chest!.y)).not.toBe(TEXT);
   });
 });

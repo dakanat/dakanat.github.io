@@ -56,16 +56,20 @@ function spots(w: World, nav: Nav, rand: () => number, count: number, width: num
 }
 
 export function placeBirds(w: World, nav: Nav, rand: () => number, count: number, taken: { x: number; y: number }[] = []): Bird[] {
-  return spots(w, nav, rand, count, 12, 9, 120, taken).map((p) => ({
-    homeX: p.x, homeY: p.y, x: p.x, y: p.y, vx: 0, vy: 0, flying: false, t: 1 + rand() * 3, face: rand() < 0.5 ? -1 : 1,
-  }));
+  return spots(w, nav, rand, count, 12, 9, 120, taken).map((p) => makeBird(p, rand));
 }
 
+export const makeBird = (p: { x: number; y: number }, rand: () => number): Bird => ({
+  homeX: p.x, homeY: p.y, x: p.x, y: p.y, vx: 0, vy: 0, flying: false, t: 1 + rand() * 3, face: rand() < 0.5 ? -1 : 1,
+});
+
 export function placeCats(w: World, nav: Nav, rand: () => number, count: number, taken: { x: number; y: number }[] = []): Cat[] {
-  return spots(w, nav, rand, count, 20, 12, 400, taken).map((p) => ({
-    x: p.x, y: p.y, face: rand() < 0.5 ? -1 : 1, heart: 0, walking: false, t: 1 + rand() * 4, step: 0,
-  }));
+  return spots(w, nav, rand, count, 20, 12, 400, taken).map((p) => makeCat(p, rand));
 }
+
+export const makeCat = (p: { x: number; y: number }, rand: () => number): Cat => ({
+  x: p.x, y: p.y, face: rand() < 0.5 ? -1 : 1, heart: 0, walking: false, t: 1 + rand() * 4, step: 0,
+});
 
 export function placeFireflies(w: World, rand: () => number, swarms: number): Firefly[] {
   const flies: Firefly[] = [];
@@ -168,21 +172,24 @@ export function placeGrass(w: World, rules: { x1: number; x2: number; y: number 
   for (const r of rules) {
     for (let x = r.x1 + 6 + rand() * 30; x < r.x2 - 8; x += 26 + rand() * 70) {
       if (!isEmptyRect(w, x - 4, r.y - 14, 10, 13)) continue;
-      const n = 2 + Math.floor(rand() * 3);
-      const blades = Array.from({ length: n }, () => ({
-        h: 2 + Math.floor(rand() * 3),
-        flower: rand() < 0.12,
-      }));
-      tufts.push({ x, y: r.y, blades, bend: 0 });
+      tufts.push(makeTuft({ x, y: r.y }, rand));
     }
   }
   return tufts;
 }
 
+export function makeTuft(p: { x: number; y: number }, rand: () => number): Tuft {
+  const n = 2 + Math.floor(rand() * 3);
+  const blades = Array.from({ length: n }, () => ({ h: 2 + Math.floor(rand() * 3), flower: rand() < 0.12 }));
+  return { x: p.x, y: p.y, blades, bend: 0 };
+}
+
 export function placeCampfires(w: World, nav: Nav, rand: () => number, count: number, taken: { x: number; y: number }[] = []): Campfire[] {
   // needs room for the fire plus a spot on either side for the walker to sit
-  return spots(w, nav, rand, count, 70, 26, 700, taken).map((p) => ({ x: p.x, y: p.y, seed: rand() * 100 }));
+  return spots(w, nav, rand, count, 70, 26, 700, taken).map((p) => makeCampfire(p, rand));
 }
+
+export const makeCampfire = (p: { x: number; y: number }, rand: () => number): Campfire => ({ x: p.x, y: p.y, seed: rand() * 100 });
 
 export function updateGrass(tufts: Tuft[], walker: { x: number; y: number }, dt: number) {
   for (const t of tufts) {
@@ -214,10 +221,14 @@ export function placeBenches(w: World, nav: Nav, rand: () => number, count: numb
 
 /** The chest sits on the lowest surface with room for it, so it reads as the end of the page. */
 export function placeChest(w: World, nav: Nav, rand: () => number, taken: { x: number; y: number }[] = []): Chest | null {
-  const floor = Math.max(...nav.nodes.map((n) => n.y));
-  const low = nav.nodes.filter(
-    (n) => n.y === floor && n.x > 40 && n.x < w.W - 40 && isEmptyRect(w, n.x - 14, n.y - 18, 28, 17) && taken.every((p) => Math.hypot(p.x - n.x, p.y - n.y) > 60),
+  const roomy = nav.nodes.filter(
+    (n) => n.x > 40 && n.x < w.W - 40 && isEmptyRect(w, n.x - 14, n.y - 18, 28, 17) && taken.every((p) => Math.hypot(p.x - n.x, p.y - n.y) > 60),
   );
+  // on text only when there is nowhere else, as without a chest there is no ending
+  const clear = roomy.filter((n) => offText(w, n.x - 14, n.y) && offText(w, n.x, n.y) && offText(w, n.x + 14, n.y));
+  const options = clear.length ? clear : roomy;
+  const lowest = options.reduce((y, n) => Math.max(y, n.y), 0);
+  const low = options.filter((n) => n.y === lowest);
   const n = low[Math.floor(rand() * low.length)];
   return n ? { x: n.x, y: n.y, unlocked: false, open: false } : null;
 }
