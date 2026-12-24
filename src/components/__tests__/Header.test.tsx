@@ -1,8 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Header from "@/components/Header";
-import stats from "@/data/stats.json";
 import { makeDictionary, makeProfile } from "@/__tests__/helpers/fixtures";
+
+vi.mock("@/data/stats", async () => {
+  const { makeStats } = await import("@/__tests__/helpers/fixtures");
+  return { stats: makeStats() };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en",
@@ -67,26 +71,17 @@ describe("Header", () => {
       links: [{ label: "AtCoder", url: "https://atcoder.jp/users/test" }],
     });
     render(<Header t={t} locale="en" profile={profile} />);
-    const rating = screen.getByText(String(stats.atcoder!.rating));
+    const rating = screen.getByText("1234");
     expect(rating.style.color).not.toBe("");
   });
 });
 
 describe("Header citations", () => {
-  it("shows total citations with Semantic Scholar named as the source", () => {
+  it("shows total citations from Semantic Scholar, linked to the publications section", () => {
     render(<Header t={t} locale="en" profile={makeProfile()} />);
     const link = screen.getByText("Semantic Scholar").closest("a");
-    expect(link).toHaveAttribute("href", expect.stringContaining("semanticscholar.org"));
-    expect(screen.getByText(`${stats.scholar!.totalCitations} citations`)).toBeInTheDocument();
-  });
-});
-
-describe("Header citations", () => {
-  it("shows total citations with Semantic Scholar named as the source", () => {
-    render(<Header t={t} locale="en" profile={makeProfile()} />);
-    const link = screen.getByText("Semantic Scholar").closest("a");
-    expect(link).toHaveAttribute("href", expect.stringContaining("semanticscholar.org"));
-    expect(screen.getByText(`${stats.scholar!.totalCitations} citations`)).toBeInTheDocument();
+    expect(link).toHaveAttribute("href", "#publications");
+    expect(screen.getByText("15 citations")).toBeInTheDocument();
   });
 });
 

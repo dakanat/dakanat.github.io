@@ -50,7 +50,8 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 | `src/i18n/dictionaries.ts` | Dictionary type & async loader |
 | `src/i18n/{ja,en}.ts` | UI translations per locale |
 | `src/data/stats.json` | AtCoder/Scholar stats (committed, updated via `pnpm fetch-stats`) |
-| `scripts/fetch-stats.mjs` | Fetches AtCoder & Semantic Scholar metrics |
+| `src/data/stats.ts` | Typed access to `stats.json`; import this, not the JSON (its inferred type changes with its content) |
+| `scripts/fetch-stats.mjs` | Fetches the AtCoder rating & Semantic Scholar citation counts of the papers in `SCHOLAR_PAPER_IDS` (add new papers there); keeps the old `stats.json` unless everything was fetched |
 | `scripts/build-pdf.mjs` | Prints the built CV pages to PDF with headless Chrome (print CSS in `globals.css`) |
 | `orca.yaml` | Orca worktree setup hook: runs `scripts/setup.sh` through a git alias, so it uses bash on macOS/Linux/WSL and Git Bash on native Windows (where Orca runs the line with cmd.exe) |
 | `.gitattributes` | Keeps `*.sh` LF on every checkout (bash fails on CRLF) |
@@ -64,6 +65,6 @@ pnpm build:pdf   # Render out/cv-{ja,en}.pdf from the built site (run after buil
 ## Testing
 
 - Config: `vitest.config.ts`, setup in `src/__tests__/setup.ts`
-- Tests live alongside source: `src/{components,data,i18n,lib}/__tests__/`
+- Tests live alongside source: `src/{components,data,i18n,lib}/__tests__/`, `scripts/__tests__/`
 - Fixtures: `src/__tests__/helpers/fixtures.ts`
 - Run `pnpm test:run` before pushing

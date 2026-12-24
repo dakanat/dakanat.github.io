@@ -1,6 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { getCvData } from "@/data/cv";
 import { toLlmsTxt } from "@/lib/cvText";
+
+vi.mock("@/data/stats", async () => {
+  const { makeScholarPaper, makeStats } = await import("@/__tests__/helpers/fixtures");
+  const { publications } = await (await import("@/data/cv")).getCvData("en");
+  const papers = [makeScholarPaper({ title: publications[0].title })];
+  return { stats: makeStats({ scholar: { totalCitations: 15, papers } }) };
+});
 
 describe("toLlmsTxt", () => {
   it("starts with the name as the title and a one-line summary", async () => {
@@ -22,8 +29,8 @@ describe("toLlmsTxt", () => {
 
   it("credits Semantic Scholar for citation counts and lists advisors and skill groups", async () => {
     const text = toLlmsTxt(await getCvData("en"));
-    expect(text).toMatch(/Total citations: \d+ \(Semantic Scholar, as of \d{4}-\d{2}-\d{2}\)/);
-    expect(text).toMatch(/\(\d+ citations\)/);
+    expect(text).toContain("Total citations: 15 (Semantic Scholar, as of 2024-05-06)");
+    expect(text).toContain("(12 citations)");
     expect(text).toContain("Advisor: Prof. Kiyoharu Aizawa");
     expect(text).toContain("- Cloud & infrastructure: AWS, GCP, Azure, Docker, Terraform");
   });

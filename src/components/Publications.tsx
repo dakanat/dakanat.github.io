@@ -1,5 +1,5 @@
 import type { Publication } from "@/data/cv";
-import { SEMANTIC_SCHOLAR_AUTHOR_URL, citationsFor } from "@/data/scholar";
+import { scholarPaper } from "@/data/scholar";
 import Section, { Row } from "./Section";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -19,10 +19,10 @@ const RichMyName = ({ authors, myname }: { authors: string; myname: string }) =>
 
 export default function Publications({ t, publications, domesticConferences }: { t: Dictionary; publications: Publication[]; domesticConferences: string }) {
   return (
-    <Section title={t.sections.publications}>
+    <Section id="publications" title={t.sections.publications}>
       <h3 className="-mb-3 text-sm text-muted">{t.publications.international}</h3>
       {publications.map((pub) => {
-        const citations = citationsFor(pub.title);
+        const paper = scholarPaper(pub.title);
         return (
           <Row key={pub.title} when={pub.year}>
             <p className="text-sm">
@@ -38,14 +38,14 @@ export default function Publications({ t, publications, domesticConferences }: {
                   {link.label}
                 </a>
               ))}
-              {citations !== undefined && (
+              {paper && (
                 <a
-                  href={SEMANTIC_SCHOLAR_AUTHOR_URL}
+                  href={paper.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-[13px] text-muted"
                 >
-                  {t.publications.citations.replace("{n}", String(citations))}
+                  {t.publications.citations.replace("{n}", String(paper.citations))}
                 </a>
               )}
             </p>

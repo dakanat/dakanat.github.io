@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Publications from "@/components/Publications";
-import stats from "@/data/stats.json";
 import { makeDictionary, makePublication } from "@/__tests__/helpers/fixtures";
+
+vi.mock("@/data/stats", async () => {
+  const { makeStats } = await import("@/__tests__/helpers/fixtures");
+  return { stats: makeStats() };
+});
 
 const t = makeDictionary();
 
@@ -92,6 +96,11 @@ describe("RichMyName highlighting", () => {
 });
 
 describe("Publications component", () => {
+  it("is the target of the header's citation link", () => {
+    const { container } = render(<Publications t={t} publications={[]} domesticConferences="" />);
+    expect(container.querySelector("section#publications")).toBeInTheDocument();
+  });
+
   it("renders title, venue, and year", () => {
     const pub = makePublication({
       title: "My Paper",
@@ -137,17 +146,14 @@ describe("Publications component", () => {
     expect(screen.getByText("Domestic conf text here")).toBeInTheDocument();
   });
 
-  it("shows the citation count from Semantic Scholar when the title matches", () => {
-    const pub = makePublication({
-      title: "Joint Optimization Framework for Learning with Noisy Labels",
-    });
+  it("links the citation count to the paper on Semantic Scholar when the title matches", () => {
+    const pub = makePublication({ title: "A great paper" });
     render(<Publications t={t} publications={[pub]} domesticConferences="" />);
-    const count = stats.scholar!.papers[0].citations;
-    expect(screen.getByText(`${count} citations`)).toBeInTheDocument();
+    expect(screen.getByText("12 citations")).toHaveAttribute("href", "https://www.semanticscholar.org/paper/great");
   });
 
   it("shows no citation count for papers missing from the stats", () => {
-    render(<Publications t={t} publications={[makePublication()]} domesticConferences="" />);
+    render(<Publications t={t} publications={[makePublication({ title: "Other" })]} domesticConferences="" />);
     expect(screen.queryByText(/citations/)).not.toBeInTheDocument();
   });
 });

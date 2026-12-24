@@ -1,5 +1,5 @@
 import type { CvData } from "@/data/cv";
-import { citationsFor, statsDate, totalCitations } from "@/data/scholar";
+import { scholarPaper, statsDate, totalCitations } from "@/data/scholar";
 
 const SITE = "https://dakanat.github.io";
 
@@ -28,7 +28,7 @@ export function toLlmsTxt(cv: CvData): string {
     "",
     "## Publications",
     ...cv.publications.map((pub) => {
-      const n = citationsFor(pub.title);
+      const n = scholarPaper(pub.title)?.citations;
       return `- ${pub.authors}. "${pub.title}". ${pub.venue}, ${pub.year}. ${pub.links.map((l) => l.url).join(" ")}${n !== undefined ? ` (${n} citations)` : ""}`;
     }),
     `- Domestic conferences: ${cv.domesticConferences}`,
