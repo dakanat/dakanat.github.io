@@ -33,6 +33,13 @@ describe("getCvData", () => {
     }
   });
 
+  it("marks as current exactly the roles whose period is open-ended", async () => {
+    for (const locale of locales) {
+      const { workExperience } = await getCvData(locale);
+      for (const w of workExperience) expect(!!w.current, w.period).toBe(/現在|Present/.test(w.period));
+    }
+  });
+
   it("skills categories are language, knowledge or infra", async () => {
     const data = await getCvData("en");
     for (const skill of data.skills) {

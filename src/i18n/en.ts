@@ -22,7 +22,7 @@ const en: Dictionary = {
     researchInterests: "Research",
   },
   skills: {
-    languages: "Languages & Frameworks",
+    language: "Languages & Frameworks",
     knowledge: "Knowledge",
     infra: "Cloud & Infrastructure",
   },

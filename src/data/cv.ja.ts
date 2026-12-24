@@ -51,6 +51,7 @@ const data: CvData = {
     {
       role: "AI Engineer（業務委託）",
       period: "2026年4月 – 現在",
+      current: true,
       organization: "株式会社Sapeet",
       responsibilities: [
         "動画・音声・画像・テキストを横断して検索できるマルチモーダル検索システムの開発",

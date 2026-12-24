@@ -1,6 +1,12 @@
-import type { CvData } from "@/data/cv";
+import { groupSkills, type CvData, type SkillCategory } from "@/data/cv";
 import { citationsFor, statsDate, totalCitations } from "@/data/scholar";
 import { SITE_URL, localePath } from "@/lib/site";
+
+const SKILL_LABELS: Record<SkillCategory, string> = {
+  language: "Languages & frameworks",
+  knowledge: "Knowledge",
+  infra: "Cloud & infrastructure",
+};
 
 /** Plain-text summary of the CV for AI agents, following the llms.txt convention. */
 export function toLlmsTxt(cv: CvData): string {
@@ -46,16 +52,7 @@ export function toLlmsTxt(cv: CvData): string {
     ...cv.funding.map((f) => `- ${f.title} (${f.period})${f.monthlyAmount ? `, ${f.monthlyAmount}` : ""}`),
     "",
     "## Skills",
-    ...(
-      [
-        ["Languages & frameworks", "language"],
-        ["Knowledge", "knowledge"],
-        ["Cloud & infrastructure", "infra"],
-      ] as const
-    )
-      .map(([label, cat]) => [label, cv.skills.filter((s) => s.category === cat).map((s) => s.label)] as const)
-      .filter(([, items]) => items.length > 0)
-      .map(([label, items]) => `- ${label}: ${items.join(", ")}`),
+    ...groupSkills(cv.skills).map((g) => `- ${SKILL_LABELS[g.category]}: ${g.items.join(", ")}`),
     "",
   ];
   return lines.join("\n");

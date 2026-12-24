@@ -22,7 +22,7 @@ const ja: Dictionary = {
     researchInterests: "研究分野",
   },
   skills: {
-    languages: "言語・フレームワーク",
+    language: "言語・フレームワーク",
     knowledge: "知識",
     infra: "クラウド・インフラ",
   },

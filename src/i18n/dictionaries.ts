@@ -1,3 +1,4 @@
+import type { SkillCategory } from "@/data/cv";
 import type { Locale } from "./locales";
 
 export type Dictionary = {
@@ -22,11 +23,7 @@ export type Dictionary = {
     in: string;
     researchInterests: string;
   };
-  skills: {
-    languages: string;
-    knowledge: string;
-    infra: string;
-  };
+  skills: Record<SkillCategory, string>;
   play: {
     hint: string;
     stars: string;

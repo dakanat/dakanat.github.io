@@ -124,7 +124,7 @@ export function makeDictionary(
       researchInterests: "Research Interests",
     },
     skills: {
-      languages: "Languages",
+      language: "Languages",
       knowledge: "Knowledge",
       infra: "Infrastructure",
     },

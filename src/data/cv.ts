@@ -20,6 +20,8 @@ export interface WorkEntry {
   role: string;
   period: string;
   organization: string;
+  /** set on the role held now, which the timeline highlights */
+  current?: boolean;
   responsibilities?: string[];
 }
 
@@ -51,9 +53,13 @@ export interface FundingEntry {
   monthlyAmount?: string;
 }
 
+/** Skill groups, in the order they are listed. */
+export const skillCategories = ["language", "knowledge", "infra"] as const;
+export type SkillCategory = (typeof skillCategories)[number];
+
 export interface SkillEntry {
   label: string;
-  category: "language" | "knowledge" | "infra";
+  category: SkillCategory;
 }
 
 export interface CvData {
@@ -66,6 +72,13 @@ export interface CvData {
   invitedTalks: InvitedTalk[];
   funding: FundingEntry[];
   skills: SkillEntry[];
+}
+
+/** Skill names by category, in display order, leaving out empty categories. */
+export function groupSkills(skills: SkillEntry[]): { category: SkillCategory; items: string[] }[] {
+  return skillCategories
+    .map((category) => ({ category, items: skills.filter((s) => s.category === category).map((s) => s.label) }))
+    .filter((g) => g.items.length > 0);
 }
 
 const modules: Record<Locale, () => Promise<{ default: CvData }>> = {
