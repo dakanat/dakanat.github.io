@@ -96,6 +96,8 @@ export class WalkerEngine {
   private total = 0;
   private rebuildTimer = 0;
   private lastSize = "";
+  /** set by destroy(): callbacks that cannot be cancelled (fonts, idle) must then do nothing */
+  private destroyed = false;
   private readonly reduceMotion: boolean;
   private readonly observer: ResizeObserver;
   resting = false;
@@ -138,6 +140,7 @@ export class WalkerEngine {
   };
 
   build() {
+    if (this.destroyed) return;
     this.lastSize = `${this.root.clientWidth}x${this.root.scrollHeight}`;
     this.release();
     const { world, rules, floorY, chars } = rasterize(this.root);
@@ -201,7 +204,7 @@ export class WalkerEngine {
   private scheduleStarCheck(occ: World, nav: Nav, rand: () => number) {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
     idle(() => {
-      if (this.nav !== nav) return; // rebuilt in the meantime
+      if (this.destroyed || this.nav !== nav) return; // gone or rebuilt in the meantime
       const floor = nav.nodes.reduce<(typeof nav.nodes)[number] | undefined>((a, b) => (!a || b.y > a.y ? b : a), undefined);
       if (!floor) return;
       const reachable = roundTrip(this.world!, nav, floor);
@@ -378,6 +381,7 @@ export class WalkerEngine {
   }
 
   destroy() {
+    this.destroyed = true;
     this.release();
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.rebuildTimer);
