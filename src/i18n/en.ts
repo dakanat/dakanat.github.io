@@ -1,6 +1,9 @@
 import type { Dictionary } from "./dictionaries";
 
 const en: Dictionary = {
+  meta: {
+    description: "CV of {name}, {title}: work experience, publications, education, awards and skills.",
+  },
   sections: {
     education: "Education",
     workExperience: "Work Experience",

@@ -1,6 +1,9 @@
 import type { Dictionary } from "./dictionaries";
 
 const ja: Dictionary = {
+  meta: {
+    description: "{title} {name}（Daiki Tanaka）の CV。職歴・論文・学歴・受賞・スキルなど。",
+  },
   sections: {
     education: "学歴",
     workExperience: "職歴",

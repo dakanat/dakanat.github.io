@@ -2,6 +2,10 @@ import type { SkillCategory } from "@/data/cv";
 import type { Locale } from "./locales";
 
 export type Dictionary = {
+  meta: {
+    /** for search results and link previews; "{name}" and "{title}" come from the profile */
+    description: string;
+  };
   sections: {
     education: string;
     workExperience: string;
