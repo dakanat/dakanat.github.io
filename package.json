@@ -16,7 +16,7 @@
   "author": "",
   "license": "UNLICENSED",
   "engines": {
-    "node": "^22.18.0 || >=24.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "packageManager": "pnpm@10.29.2",
   "dependencies": {
@@ -26,30 +26,26 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.2.0",
-    "eslint": "^9.39.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
-    "jsdom": "^28.1.0",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
-    "puppeteer-core": "^25.16.0",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.8",
-    "vitest": "^4.1.12"
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "ignoredBuiltDependencies": [
-      "esbuild",
       "sharp",
       "unrs-resolver"
-    ],
-    "overrides": {
-      "minimatch@10": "^11.0.1"
-    }
+    ]
   }
 }

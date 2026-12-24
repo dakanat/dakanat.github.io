@@ -17,6 +17,13 @@ updates:
       # @types/node is bumped by hand together with the Node runtime (.node-version)
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint stops with an error on TypeScript 7, and eslint-config-next, which
+      # loads it, allows only <6.1.0 as well. Drop this once both support TypeScript 7
+      # outside typescript-eslint's experimental backend; that may come through its
+      # @typescript/native peer instead of a wider typescript range
+      # (https://github.com/typescript-eslint/typescript-eslint/issues/10940)
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       # one PR per month for routine bumps
       npm-minor-and-patch:
