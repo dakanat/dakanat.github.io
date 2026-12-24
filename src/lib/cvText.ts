@@ -1,5 +1,5 @@
 import { groupSkills, type CvData, type SkillCategory } from "@/data/cv";
-import { citationsFor, statsDate, totalCitations } from "@/data/scholar";
+import { scholarPaper, statsDate, totalCitations } from "@/data/scholar";
 import { SITE_URL, localePath } from "@/lib/site";
 
 const SKILL_LABELS: Record<SkillCategory, string> = {
@@ -33,7 +33,7 @@ export function toLlmsTxt(cv: CvData): string {
     "",
     "## Publications",
     ...cv.publications.map((pub) => {
-      const n = citationsFor(pub.title);
+      const n = scholarPaper(pub.title)?.citations;
       return `- ${pub.authors}. "${pub.title}". ${pub.venue}, ${pub.year}. ${pub.links.map((l) => l.url).join(" ")}${n !== undefined ? ` (${n} citations)` : ""}`;
     }),
     `- Domestic conferences: ${cv.domesticConferences}`,

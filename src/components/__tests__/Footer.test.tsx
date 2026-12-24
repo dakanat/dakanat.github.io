@@ -1,14 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Footer from "@/components/Footer";
-import stats from "@/data/stats.json";
 import { makeDictionary } from "@/__tests__/helpers/fixtures";
+
+vi.mock("@/data/stats", async () => {
+  const { makeStats } = await import("@/__tests__/helpers/fixtures");
+  return { stats: makeStats() };
+});
 
 describe("Footer", () => {
   it("credits Semantic Scholar for citation counts, with the fetch date", () => {
     render(<Footer t={makeDictionary()} locale="en" />);
     expect(screen.getByText("Semantic Scholar").closest("a")).toHaveAttribute("href", "https://www.semanticscholar.org/");
-    expect(screen.getByText(new RegExp(stats.fetchedAt.slice(0, 10)))).toBeInTheDocument();
+    expect(screen.getByText(/2024-05-06/)).toBeInTheDocument();
   });
 
   it("renders the copyright", () => {

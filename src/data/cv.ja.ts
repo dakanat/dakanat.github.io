@@ -108,6 +108,16 @@ const data: CvData = {
         },
       ],
     },
+    {
+      myname: "Daiki Tanaka",
+      authors: "Daiki Tanaka, Daiki Ikami, and Kiyoharu Aizawa",
+      title:
+        "A Novel Perspective for Positive-Unlabeled Learning via Noisy Labels",
+      venue: "arXiv preprint arXiv:2103.04685",
+      year: 2021,
+      preprint: true,
+      links: [{ label: "arXiv", url: "https://arxiv.org/abs/2103.04685" }],
+    },
   ],
 
   domesticConferences: "4 件",

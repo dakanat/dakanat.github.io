@@ -15,6 +15,7 @@ const en: Dictionary = {
   },
   publications: {
     international: "International Conferences",
+    preprints: "Preprints",
     domestic: "Domestic Conferences",
     citations: "{n} citations",
   },

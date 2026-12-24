@@ -31,6 +31,8 @@ export interface Publication {
   title: string;
   venue: string;
   year: number;
+  /** not peer-reviewed; listed under its own heading */
+  preprint?: boolean;
   links: { label: string; url: string }[];
 }
 
