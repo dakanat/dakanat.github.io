@@ -77,7 +77,6 @@ export interface Env {
   benches: { x: number; y: number }[];
   /** visible part of the page, in page coordinates */
   view: { top: number; bottom: number };
-  resting: boolean;
   rand: () => number;
 }
 
@@ -405,10 +404,6 @@ function follow(me: Walker, env: Env, dt: number) {
 function wander(me: Walker, env: Env, dt: number) {
   const w = env.world;
   me.timer -= dt;
-  if (env.resting) {
-    me.mode = "idle";
-    return;
-  }
   if (me.timer < 0) {
     me.timer = rnd(env, 1, 2.6);
     me.seat = 0;

@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint src/",
     "fetch-stats": "node scripts/fetch-stats.mjs",
     "test": "vitest",
@@ -26,7 +25,6 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -38,7 +36,6 @@
     "eslint-config-next": "^16.4.3",
     "jsdom": "^28.1.0",
     "postcss": "^8.5.31",
-    "prettier": "^3.9.10",
     "puppeteer-core": "^25.16.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",

@@ -100,7 +100,6 @@ export class WalkerEngine {
   private destroyed = false;
   private readonly reduceMotion: boolean;
   private readonly observer: ResizeObserver;
-  resting = false;
 
   constructor(
     private root: HTMLElement,
@@ -236,7 +235,6 @@ export class WalkerEngine {
       birds: this.birds,
       benches: this.benches,
       view: { top, bottom: top + window.innerHeight },
-      resting: this.resting,
       rand: this.rand,
     };
   }
