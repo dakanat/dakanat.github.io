@@ -29,7 +29,7 @@ export default function Publications({ t, publications, domesticConferences }: {
               <RichMyName authors={pub.authors} myname={pub.myname} />
             </p>
             <h4 className="font-semibold text-strong">{pub.title}</h4>
-            <p className="text-muted text-sm italic">
+            <p className="text-muted text-sm">
               {pub.venue}, {pub.year}.
             </p>
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm">

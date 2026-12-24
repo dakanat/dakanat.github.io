@@ -8,7 +8,7 @@ export default function InvitedTalks({ t, invitedTalks }: { t: Dictionary; invit
       {invitedTalks.map((talk) => (
         <Row key={talk.title} when={talk.date}>
           <h3 className="font-semibold text-strong">{talk.title}</h3>
-          <p className="text-muted text-sm italic">
+          <p className="text-muted text-sm">
             {talk.venue}
             {t.labels.in ? `, ${t.labels.in} ` : ", "}
             {talk.location}.
